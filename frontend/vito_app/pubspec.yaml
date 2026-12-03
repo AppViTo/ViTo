@@ -16,8 +16,8 @@ dependencies:
     sdk: flutter
 
   # State Management
-  flutter_bloc: ^9.1.1
-  bloc_concurrency: ^0.3.0
+  flutter_bloc: ^9.1.2
+  bloc_concurrency: ^0.3.1
   equatable: ^3.0.0
   
   # Networking
@@ -61,7 +61,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   build_runner: ^2.4.7
   json_serializable: ^6.15.2
-  bloc_test: ^10.0.0
+  bloc_test: ^10.0.1
   mockito: ^5.4.3
 
 flutter:
