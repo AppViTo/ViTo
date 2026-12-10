@@ -40,6 +40,7 @@ Ola 2b)**:
 | 5a | Ver y cambiar desde cuándo abren las puertas (`getGateSettings`, `updateGateSettings`) | Organizador (ver: también el personal de puerta) | `checkin-service` | P1 |
 | 6 | Estadísticas de ingreso (`getCheckInStats`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 7 | Últimos en entrar, paginado (`listRecentCheckIns`) | Organizador o personal de puerta | `checkin-service` | P1 |
+| 7a | Buscar por nombre a los aceptados que aún no entran y registrar un ingreso manual (`searchPendingGuests`, `manualCheckIn`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 8 | Descargar la lista blanca del evento (`getGateList`) | Organizador o personal de puerta | `checkin-service` | P2 |
 | 9 | Sincronizar ingresos registrados sin conexión (`syncOfflineCheckIns`) | Organizador o personal de puerta | `checkin-service` | P2 |
 | — | Canal en vivo `/ws/checkin/{eventId}` (`CHECK_IN`, `STATS_UPDATE`) | Organizador o personal de puerta | `checkin-service` | P1 (ya en `asyncapi.yaml`) |
@@ -83,6 +84,9 @@ coordinada entre escáneres en tiempo real; mostrar el QR en la web; check-in po
   veces (Alex, opción B).
 - Q: ¿La lista blanca del modo sin conexión trae el nombre de cada invitado? → A: sí, el nombre
   visible completo, para mostrar "Bienvenido" con el nombre sin red (Alex, opción A).
+- Q: Si un invitado aceptado llega sin poder mostrar su QR, ¿puede entrar? → A: sí; el organizador o el
+  personal de puerta lo buscan por nombre entre los aceptados que no han entrado y registran un ingreso
+  manual, que queda marcado con quién lo hizo y aparece en el reporte del organizador (Alex, opción B).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -176,6 +180,14 @@ nombre; escanea el mismo QR otra vez y ve "Esta entrada ya se usó" con la hora 
 8. **Given** una persona que no es organizador ni personal de puerta del evento, **When** intenta
    validar, **Then** recibe un error de permiso.
 9. **Given** el evento está cancelado, **When** se escanea cualquier entrada, **Then** se rechaza.
+10. **Given** un invitado aceptado que no puede mostrar su QR (sin batería, teléfono olvidado),
+    **When** el personal de puerta lo busca por nombre y registra el ingreso manual, **Then** el
+    invitado queda como ingresado, marcado como "manual" y con quién lo registró.
+11. **Given** la búsqueda de ingreso manual, **When** el personal escribe un nombre, **Then** solo
+    aparecen invitados aceptados de ese evento que aún no han entrado, con nombre visible y sin correo
+    ni teléfono.
+12. **Given** un invitado ya ingresado (con QR o manual), **When** se intenta otro ingreso manual o se
+    escanea su QR, **Then** se rechaza con "ya entró" y la hora del primer ingreso.
 
 ---
 
@@ -412,8 +424,15 @@ los tres ingresos aparecen en el tablero.
 
 - **FR-020**: El organizador DEBE poder designar a personas registradas como personal de puerta de su
   evento, quitarlas y listarlas. Designar dos veces no es un error.
-- **FR-021**: El personal de puerta DEBE poder validar, ver estadísticas y ver los últimos ingresos del
-  evento, y nada más (no edita el evento ni ve la lista de invitados).
+- **FR-021**: El personal de puerta DEBE poder validar, ver estadísticas, ver los últimos ingresos y
+  registrar ingresos manuales (FR-021c) del evento, y nada más: no edita el evento ni ve la lista
+  completa de invitados.
+- **FR-021c**: Si un invitado aceptado no puede mostrar su QR, el organizador o el personal de puerta
+  DEBEN poder buscarlo por nombre (mínimo 2 caracteres) entre los invitados aceptados del evento que aún
+  no han entrado, y registrar un ingreso manual. Se aplican la apertura de puertas y la regla de un solo
+  ingreso por entrada (FR-013). El ingreso manual queda marcado como tal, con quién lo registró, y figura
+  en un reporte de ingresos manuales para el organizador. Sin conexión (P2), el ingreso manual se hace
+  con los nombres de la lista blanca y se sincroniza como los demás (FR-026).
 
 **Apertura de puertas**
 
@@ -475,8 +494,8 @@ los tres ingresos aparecen en el tablero.
   en la entrada. Moverse de teléfono reemplaza la pública y anula la anterior.
 - **Código QR dinámico**: cuadro de 15 segundos con entrada, evento, ventana de tiempo y firma. No se
   guarda en ningún lado.
-- **Ingreso (check-in)**: que una entrada fue admitida, cuándo, por quién y si fue en línea o sin
-  conexión.
+- **Ingreso (check-in)**: que una entrada fue admitida, cuándo, por quién y de qué forma: con QR en
+  línea, con QR sin conexión o manual.
 - **Personal de puerta**: persona designada por el organizador para validar en un evento.
 - **Ajustes de puertas**: por evento, cuánto antes del inicio abren las puertas (por defecto 3 horas).
 - **Lista blanca del evento** (P2): las entradas de un evento con su llave pública, estado y nombre
@@ -495,7 +514,8 @@ los tres ingresos aparecen en el tablero.
   escenario de carga con 150 asistentes y 4 puertas. Con la lista blanca descargada, un código vencido
   o mal firmado se rechaza en menos de 300 ms, sin usar la red.
 - **SC-004**: El 100 % de los códigos de más de 30 segundos de antigüedad (capturas) se rechaza.
-- **SC-005**: En 1 000 intentos de doble ingreso simultáneo en línea, ninguna entrada se admite dos veces.
+- **SC-005**: En 1 000 intentos de doble ingreso simultáneo en línea (con QR, manual o mezclados),
+  ninguna entrada se admite dos veces.
 - **SC-006**: Una entrada anulada por "No voy" se rechaza en todas las puertas en línea en menos de 1
   minuto desde el cambio de respuesta.
 - **SC-007**: En modo sin conexión (P2), el 100 % de los ingresos registrados se sincroniza en menos de 1
