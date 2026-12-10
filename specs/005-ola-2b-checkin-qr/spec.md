@@ -37,8 +37,9 @@ Ola 2b)**:
 | 3 | Mover mi entrada a este teléfono (`rebindTicket`) | Invitado | `checkin-service` | P1 |
 | 4 | Validar un código en la puerta y marcarlo como usado (`validateCheckIn`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 5 | Designar, quitar y listar personal de puerta (`addGateStaff`, `removeGateStaff`, `listGateStaff`) | Organizador | `checkin-service` | P1 |
-| 5a | Ver y cambiar desde cuándo abren las puertas (`getGateSettings`, `updateGateSettings`) | Organizador (ver: también el personal de puerta) | `checkin-service` | P1 |
-| 5b | Finalizar el evento: cerrar el ingreso y ordenar el borrado de las listas (`closeGates`) | Organizador | `checkin-service` | P1 |
+| 5a | Ver y cambiar la apertura y la hora de cierre de puertas (`getGateSettings`, `updateGateSettings`) | Organizador (ver: también el personal de puerta) | `checkin-service` | P1 |
+| 5b | Confirmar el cierre de puertas en el propio escáner (`confirmGateClosure`) | Personal de puerta u organizador | `checkin-service` | P1 |
+| 5c | Finalizar el evento: ordenar el borrado de las listas en los teléfonos del personal (`finishEventCheckIn`) | Organizador | `checkin-service` | P1 |
 | 6 | Estadísticas de ingreso (`getCheckInStats`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 7 | Últimos en entrar, paginado (`listRecentCheckIns`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 7a | Buscar por nombre a los aceptados que aún no entran y registrar un ingreso manual confirmando su correo (`searchPendingGuests`, `manualCheckIn`) | Organizador o personal de puerta | `checkin-service` | P1 |
@@ -96,6 +97,9 @@ coordinada entre escáneres en tiempo real; mostrar el QR en la web; check-in po
 - Q: ¿Cómo se confirma la identidad en un ingreso manual? → A: por nombre y una segunda validación con un
   dato registrado en la app. Hoy la app solo registra el correo (no pide teléfono), así que se usa el
   correo; el teléfono se suma cuando la app lo registre (Alex).
+- Q: ¿El cierre de puertas es lo mismo que el cierre del evento? → A: no. El organizador define la hora de
+  cierre de puertas y el personal de puerta confirma el cierre en su escáner; el cierre del evento es
+  cuando el organizador lo da por finalizado, y es lo que dispara el borrado de las listas (Alex).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -256,6 +260,15 @@ opción desaparece y sus validaciones se rechazan.
    usuario de cada persona, nunca correo ni teléfono.
 5. **Given** designar dos veces a la misma persona, **When** se repite, **Then** no es un error y no
    se duplica.
+6. **Given** el organizador define la hora de cierre de puertas, **When** llega esa hora, **Then** cada
+   escáner muestra "Es hora de cerrar puertas" y la persona a cargo confirma el cierre; desde ese momento
+   ese escáner ya no valida (ni con QR ni manual) y el organizador ve qué escáneres confirmaron.
+7. **Given** llegó la hora de cierre y aún hay fila en una puerta, **When** el personal todavía no
+   confirma, **Then** ese escáner sigue validando hasta que confirme.
+8. **Given** una puerta ya cerró, **When** el organizador cambia la hora de cierre a más tarde, **Then**
+   las puertas vuelven a abrir hasta la hora nueva, mientras el evento no esté finalizado.
+9. **Given** las puertas ya cerraron, **When** el organizador finaliza el evento, **Then** se ordena el
+   borrado de las listas en todos los teléfonos del personal (FR-027).
 
 ---
 
@@ -358,6 +371,10 @@ los tres ingresos aparecen en el tablero.
   fechas actuales del evento.
 - **Validación antes de tiempo:** fuera de la ventana de apertura de puertas, el escáner rechaza con
   "las puertas aún no abren" y la hora a la que abren.
+- **Validación con las puertas cerradas:** un escáner que ya confirmó el cierre rechaza con "las puertas
+  ya cerraron"; otro escáner que aún no confirma sigue validando.
+- **Escáner sin conexión a la hora del cierre (P2):** conoce la hora de cierre por la lista blanca, avisa y
+  deja confirmar el cierre sin red; la confirmación se sincroniza como los ingresos.
 - **El organizador cambia la apertura con el evento en curso:** el cambio rige desde la siguiente
   validación; los ingresos ya registrados no se tocan.
 - **El personal de puerta es también invitado:** puede tener su entrada y escanear; no se valida a sí
@@ -458,17 +475,25 @@ los tres ingresos aparecen en el tablero.
   servidor; sin conexión (P2) no está disponible. La lista blanca nunca lleva correos ni datos para
   comprobarlos.
 
-**Apertura de puertas**
+**Apertura y cierre de puertas, y cierre del evento**
 
 - **FR-021a**: El organizador DEBE poder fijar, para cada evento, cuánto tiempo antes del inicio se
-  pueden validar entradas, entre 0 y 24 horas, en pasos de 15 minutos. Si no lo fija, son 3 horas. Las
-  puertas cierran cuando el organizador finaliza el evento (FR-021e) o, si no lo hace, 12 horas después
-  de la apertura. El personal de puerta puede ver la apertura, no cambiarla.
-- **FR-021e**: El organizador DEBE poder finalizar el evento desde la gestión de puertas. Al hacerlo, el
-  ingreso se cierra (no se valida más con QR ni manual) y se ordena el borrado de las listas en los
-  teléfonos del personal (FR-027). Finalizar no se puede deshacer.
-- **FR-021b**: La apertura DEBE estar disponible en el servicio de check-in sin consultar a otro servicio
-  al validar (FR-014), y viaja en la lista blanca (FR-024) para el modo sin conexión.
+  pueden validar entradas, entre 0 y 24 horas, en pasos de 15 minutos. Si no lo fija, son 3 horas. El
+  personal de puerta puede ver la apertura, no cambiarla.
+- **FR-021f**: El organizador DEBE poder fijar la hora de cierre de puertas del evento y cambiarla mientras
+  el evento no esté finalizado. Al llegar esa hora, cada escáner avisa y su personal confirma el cierre;
+  al confirmar, ese escáner deja de validar (con QR y manual). Hasta confirmar, el escáner sigue validando,
+  para atender la fila que quede. El organizador ve qué escáneres confirmaron. Si el organizador mueve la
+  hora de cierre a más tarde, las puertas vuelven a abrir hasta la hora nueva. Sin hora de cierre fijada,
+  las puertas quedan abiertas hasta que el evento se finaliza o, si no se finaliza, hasta 12 horas después
+  de la apertura.
+- **FR-021e**: El cierre del evento es distinto del cierre de puertas: el organizador DEBE poder dar el
+  evento por finalizado desde la gestión de puertas. Al hacerlo, se cierran las puertas que sigan abiertas
+  y se ordena el borrado de las listas en los teléfonos del personal (FR-027). Finalizar no se puede
+  deshacer.
+- **FR-021b**: La apertura, la hora de cierre y el estado de cierre de cada escáner DEBEN estar disponibles
+  en el servicio de check-in sin consultar a otro servicio al validar (FR-014). La apertura y la hora de
+  cierre viajan en la lista blanca (FR-024) para el modo sin conexión.
 
 **Seguimiento en vivo**
 
@@ -527,8 +552,9 @@ los tres ingresos aparecen en el tablero.
 - **Ingreso (check-in)**: que una entrada fue admitida, cuándo, por quién y de qué forma: con QR en
   línea, con QR sin conexión o manual.
 - **Personal de puerta**: persona designada por el organizador para validar en un evento.
-- **Ajustes de puertas**: por evento, cuánto antes del inicio abren las puertas (por defecto 3 horas) y
-  si el organizador ya finalizó el evento (ingreso cerrado).
+- **Ajustes de puertas**: por evento, cuánto antes del inicio abren las puertas (por defecto 3 horas), la
+  hora de cierre de puertas (opcional), qué escáneres confirmaron el cierre y si el organizador ya
+  finalizó el evento.
 - **Lista blanca del evento** (P2): las entradas de un evento con su llave pública, estado y nombre
   visible, para validar sin conexión. Se guarda cifrada en el escáner y se borra tras el evento.
 - **Doble ingreso** (P2): conflicto detectado al sincronizar dos admisiones de la misma entrada.
@@ -557,12 +583,12 @@ los tres ingresos aparecen en el tablero.
 
 ## Assumptions
 
-- **Ventana de puertas abiertas:** configurable por evento (FR-021a); 3 horas antes del inicio por
-  defecto, hasta que el organizador finaliza el evento o, si no lo hace, 12 horas después de la apertura.
-  Vive en `checkin-service` junto al personal de puerta, para no cambiar el contrato del evento de la
-  Ola 1.
-- **"Finalizar el evento" en esta ola** cierra el ingreso y borra las listas; no cambia el estado del
-  evento en `event-service`. El estado `COMPLETED` ya está en el contrato pero ninguna operación lo
+- **Ventana de puertas abiertas:** la apertura es configurable por evento (FR-021a, 3 horas antes del
+  inicio por defecto) y el cierre lo define el organizador y lo confirma el personal en cada escáner
+  (FR-021f). Vive en `checkin-service` junto al personal de puerta, para no cambiar el contrato del evento
+  de la Ola 1.
+- **"Finalizar el evento" en esta ola** cierra las puertas que sigan abiertas y borra las listas; no
+  cambia el estado del evento en `event-service`. El estado `COMPLETED` ya está en el contrato pero ninguna operación lo
   asigna; cuando la Ola 5 (archivo) agregue el cierre del evento, deberá cerrar también el ingreso.
 - **Teléfono como segunda validación:** la app no lo registra hoy (solo correo), así que queda fuera de
   esta ola.
