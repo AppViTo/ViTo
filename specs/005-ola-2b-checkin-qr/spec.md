@@ -43,6 +43,7 @@ Ola 2b)**:
 | 6 | Estadísticas de ingreso (`getCheckInStats`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 7 | Últimos en entrar, paginado (`listRecentCheckIns`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 7a | Buscar por nombre a los aceptados que aún no entran y registrar un ingreso manual confirmando su correo (`searchPendingGuests`, `manualCheckIn`) | Organizador o personal de puerta | `checkin-service` | P1 |
+| 7b | Reporte de ingresos del evento, filtrable por forma (QR en línea, sin conexión, manual) y con los dobles ingresos (`getCheckInReport`) | Organizador | `checkin-service` | P1 (dobles ingresos: P2) |
 | 8 | Descargar la lista blanca del evento (`getGateList`) | Organizador o personal de puerta | `checkin-service` | P2 |
 | 9 | Sincronizar ingresos registrados sin conexión (`syncOfflineCheckIns`) | Organizador o personal de puerta | `checkin-service` | P2 |
 | — | Canal en vivo `/ws/checkin/{eventId}` (`CHECK_IN`, `STATS_UPDATE`) | Organizador o personal de puerta | `checkin-service` | P1 (ya en `asyncapi.yaml`) |
@@ -461,7 +462,9 @@ los tres ingresos aparecen en el tablero.
 - **FR-016**: No DEBE existir ninguna forma de transferir una entrada a otra persona.
 - **FR-017**: Cuando el RSVP de una persona deja de estar aceptado, o el evento se cancela, su entrada
   DEBE quedar anulada en el servicio de check-in sin intervención manual, aunque el cambio ocurra en el
-  servicio de eventos. El mecanismo de aviso entre servicios se fija en el plan.
+  servicio de eventos. Del mismo modo, un cambio de fecha de inicio del evento DEBE llegar al servicio de
+  check-in, porque de ella depende la apertura de puertas (FR-021a). El mecanismo de aviso entre
+  servicios se fija en el plan.
 - **FR-018**: Al sincronizarse, la app DEBE borrar del teléfono la entrada anulada y su llave.
 - **FR-019**: El invitado DEBE poder mover su entrada a otro teléfono: el teléfono nuevo genera una
   llave nueva y la anterior queda anulada al instante. Se puede mover a lo sumo 3 veces por entrada; el
@@ -514,6 +517,9 @@ los tres ingresos aparecen en el tablero.
 
 - **FR-022**: El sistema DEBE ofrecer estadísticas del evento (entradas emitidas, ingresos, pendientes)
   y la lista de últimos en entrar, paginada (CONVENTIONS §5), del más reciente al más antiguo.
+- **FR-022a**: El organizador DEBE poder ver un reporte de ingresos del evento, paginado y filtrable por
+  forma de ingreso (QR en línea, QR sin conexión, manual), con quién registró cada uno; en P2 incluye los
+  dobles ingresos detectados al sincronizar (FR-026). Es el reporte que citan FR-021c y FR-026.
 - **FR-023**: Cada ingreso DEBE emitirse en vivo por el canal `/ws/checkin/{eventId}` ya definido en
   `asyncapi.yaml` (`CHECK_IN` y `STATS_UPDATE`), solo hacia el organizador y su personal de puerta.
 
@@ -523,7 +529,8 @@ los tres ingresos aparecen en el tablero.
   identificador de cada entrada, su llave pública vigente, su estado y el nombre visible completo del
   invitado, para mostrarlo al admitir sin red. Nunca correo, teléfono ni ubicación. Se actualiza por
   incrementos. Como el teléfono del escáner guarda la lista de asistentes, la app la mantiene en el
-  almacenamiento seguro del teléfono y la borra según FR-027.
+  almacenamiento seguro del teléfono, la borra según FR-027 y no la muestra como lista: un nombre solo
+  aparece al admitir esa entrada, así el personal sigue sin ver la lista completa de invitados (FR-021).
 - **FR-025**: Sin conexión, el escáner DEBE validar con las mismas reglas de FR-012 contra la lista
   blanca y su propio reloj, registrar cada ingreso en el teléfono y rechazar una entrada que ese mismo
   teléfono ya admitió.
@@ -559,7 +566,7 @@ los tres ingresos aparecen en el tablero.
 
 - **Entrada (ticket)**: dueño `checkin-service`. Una por persona y evento. Identificador, evento, persona,
   llave pública vigente, estado (activa, usada, anulada), cuántas veces se movió de teléfono, fecha de
-  emisión, fecha y puerta del ingreso. Sin geolocalización.
+  emisión, y fecha del ingreso y quién lo registró. Sin geolocalización.
 - **Llave del teléfono**: par de llaves de una entrada. La privada vive solo en el teléfono; la pública,
   en la entrada. Moverse de teléfono reemplaza la pública y anula la anterior.
 - **Código QR dinámico**: cuadro de 15 segundos con entrada, evento, ventana de tiempo y firma. No se
