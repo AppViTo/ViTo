@@ -38,9 +38,10 @@ Ola 2b)**:
 | 4 | Validar un código en la puerta y marcarlo como usado (`validateCheckIn`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 5 | Designar, quitar y listar personal de puerta (`addGateStaff`, `removeGateStaff`, `listGateStaff`) | Organizador | `checkin-service` | P1 |
 | 5a | Ver y cambiar desde cuándo abren las puertas (`getGateSettings`, `updateGateSettings`) | Organizador (ver: también el personal de puerta) | `checkin-service` | P1 |
+| 5b | Finalizar el evento: cerrar el ingreso y ordenar el borrado de las listas (`closeGates`) | Organizador | `checkin-service` | P1 |
 | 6 | Estadísticas de ingreso (`getCheckInStats`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 7 | Últimos en entrar, paginado (`listRecentCheckIns`) | Organizador o personal de puerta | `checkin-service` | P1 |
-| 7a | Buscar por nombre a los aceptados que aún no entran y registrar un ingreso manual (`searchPendingGuests`, `manualCheckIn`) | Organizador o personal de puerta | `checkin-service` | P1 |
+| 7a | Buscar por nombre a los aceptados que aún no entran y registrar un ingreso manual confirmando su correo (`searchPendingGuests`, `manualCheckIn`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 8 | Descargar la lista blanca del evento (`getGateList`) | Organizador o personal de puerta | `checkin-service` | P2 |
 | 9 | Sincronizar ingresos registrados sin conexión (`syncOfflineCheckIns`) | Organizador o personal de puerta | `checkin-service` | P2 |
 | — | Canal en vivo `/ws/checkin/{eventId}` (`CHECK_IN`, `STATS_UPDATE`) | Organizador o personal de puerta | `checkin-service` | P1 (ya en `asyncapi.yaml`) |
@@ -87,6 +88,14 @@ coordinada entre escáneres en tiempo real; mostrar el QR en la web; check-in po
 - Q: Si un invitado aceptado llega sin poder mostrar su QR, ¿puede entrar? → A: sí; el organizador o el
   personal de puerta lo buscan por nombre entre los aceptados que no han entrado y registran un ingreso
   manual, que queda marcado con quién lo hizo y aparece en el reporte del organizador (Alex, opción B).
+
+### Session 2026-12-10 (revisión del lead)
+
+- Q: ¿Cuándo se borran las listas de los teléfonos del personal de puerta? → A: en cuanto el organizador
+  declara finalizado el evento; si no lo hace, 12 horas después de que abrieron las puertas (Alex).
+- Q: ¿Cómo se confirma la identidad en un ingreso manual? → A: por nombre y una segunda validación con un
+  dato registrado en la app. Hoy la app solo registra el correo (no pide teléfono), así que se usa el
+  correo; el teléfono se suma cuando la app lo registre (Alex).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -181,8 +190,12 @@ nombre; escanea el mismo QR otra vez y ve "Esta entrada ya se usó" con la hora 
    validar, **Then** recibe un error de permiso.
 9. **Given** el evento está cancelado, **When** se escanea cualquier entrada, **Then** se rechaza.
 10. **Given** un invitado aceptado que no puede mostrar su QR (sin batería, teléfono olvidado),
-    **When** el personal de puerta lo busca por nombre y registra el ingreso manual, **Then** el
-    invitado queda como ingresado, marcado como "manual" y con quién lo registró.
+    **When** el personal de puerta lo busca por nombre, el invitado le dice el correo con el que se
+    registró y coincide, **Then** el invitado queda como ingresado, marcado como "manual" y con quién lo
+    registró.
+10a. **Given** el ingreso manual de un invitado, **When** el correo que se escribe no coincide,
+    **Then** se rechaza sin mostrar cuál es el correo registrado; tras 3 intentos fallidos para esa
+    persona, solo el organizador puede registrar su ingreso manual.
 11. **Given** la búsqueda de ingreso manual, **When** el personal escribe un nombre, **Then** solo
     aparecen invitados aceptados de ese evento que aún no han entrado, con nombre visible y sin correo
     ni teléfono.
@@ -324,8 +337,12 @@ los tres ingresos aparecen en el tablero.
 6. **Given** dos escáneres sin conexión dejaron entrar la misma entrada, **When** sincronizan,
    **Then** se conserva el primer ingreso y el otro queda como "doble ingreso" en un reporte para el
    organizador.
-7. **Given** el evento terminó, **When** pasa el plazo definido, **Then** la lista blanca y los
-   ingresos ya sincronizados se borran del teléfono del escáner.
+7. **Given** el organizador finaliza el evento, **When** el teléfono del escáner tiene conexión,
+   **Then** la lista blanca y los ingresos ya sincronizados se borran de inmediato.
+8. **Given** el organizador no finaliza el evento, **When** se cumplen 12 horas desde que abrieron las
+   puertas, **Then** el teléfono del escáner borra la lista por su cuenta, aunque no tenga conexión.
+9. **Given** el escáner tiene ingresos sin sincronizar cuando llega el borrado, **When** se borra la
+   lista, **Then** conserva solo esos ingresos pendientes, sin nombres, hasta lograr subirlos.
 
 ---
 
@@ -405,6 +422,8 @@ los tres ingresos aparecen en el tablero.
 - **FR-014**: Validar una entrada NO DEBE depender de una llamada síncrona a otro servicio (ADR-016).
   El estado del evento y de cada entrada que hace falta para validar DEBE estar disponible en el propio
   servicio de check-in.
+  Esta regla aplica a la validación con QR. El ingreso manual (FR-021c) es excepcional y puede consultar
+  a `auth-service` para comprobar el correo, que es su dueño (ADR-004).
 - **FR-015**: La respuesta de validación DEBE indicar el resultado (admitido, ya usada, vencido, no
   válido, anulada, otro evento, puertas cerradas, evento cancelado) y, si se admite, el nombre visible
   del invitado. Nunca correo, teléfono ni ubicación.
@@ -430,16 +449,24 @@ los tres ingresos aparecen en el tablero.
 - **FR-021c**: Si un invitado aceptado no puede mostrar su QR, el organizador o el personal de puerta
   DEBEN poder buscarlo por nombre (mínimo 2 caracteres) entre los invitados aceptados del evento que aún
   no han entrado, y registrar un ingreso manual. Se aplican la apertura de puertas y la regla de un solo
-  ingreso por entrada (FR-013). El ingreso manual queda marcado como tal, con quién lo registró, y figura
-  en un reporte de ingresos manuales para el organizador. Sin conexión (P2), el ingreso manual se hace
-  con los nombres de la lista blanca y se sincroniza como los demás (FR-026).
+  ingreso por entrada (FR-013). Además del nombre, DEBE haber una segunda validación: el invitado dice
+  el correo con el que se registró en la app, el personal lo escribe y el servidor responde solo si
+  coincide o no, sin revelar nunca el correo registrado. Tras 3 intentos fallidos para una misma persona
+  en el evento, solo el organizador puede registrar su ingreso manual. El ingreso manual queda marcado
+  como tal, con quién lo registró, y figura en un reporte de ingresos manuales para el organizador.
+- **FR-021d**: El ingreso manual DEBE hacerse en línea, porque la segunda validación la resuelve el
+  servidor; sin conexión (P2) no está disponible. La lista blanca nunca lleva correos ni datos para
+  comprobarlos.
 
 **Apertura de puertas**
 
 - **FR-021a**: El organizador DEBE poder fijar, para cada evento, cuánto tiempo antes del inicio se
   pueden validar entradas, entre 0 y 24 horas, en pasos de 15 minutos. Si no lo fija, son 3 horas. Las
-  puertas cierran al fin del evento o, si el evento no tiene fin, 12 horas después del inicio. El
-  personal de puerta puede ver la apertura, no cambiarla.
+  puertas cierran cuando el organizador finaliza el evento (FR-021e) o, si no lo hace, 12 horas después
+  de la apertura. El personal de puerta puede ver la apertura, no cambiarla.
+- **FR-021e**: El organizador DEBE poder finalizar el evento desde la gestión de puertas. Al hacerlo, el
+  ingreso se cierra (no se valida más con QR ni manual) y se ordena el borrado de las listas en los
+  teléfonos del personal (FR-027). Finalizar no se puede deshacer.
 - **FR-021b**: La apertura DEBE estar disponible en el servicio de check-in sin consultar a otro servicio
   al validar (FR-014), y viaja en la lista blanca (FR-024) para el modo sin conexión.
 
@@ -456,15 +483,18 @@ los tres ingresos aparecen en el tablero.
   identificador de cada entrada, su llave pública vigente, su estado y el nombre visible completo del
   invitado, para mostrarlo al admitir sin red. Nunca correo, teléfono ni ubicación. Se actualiza por
   incrementos. Como el teléfono del escáner guarda la lista de asistentes, la app la mantiene en el
-  almacenamiento seguro del teléfono y la borra en el plazo de FR-027.
+  almacenamiento seguro del teléfono y la borra según FR-027.
 - **FR-025**: Sin conexión, el escáner DEBE validar con las mismas reglas de FR-012 contra la lista
   blanca y su propio reloj, registrar cada ingreso en el teléfono y rechazar una entrada que ese mismo
   teléfono ya admitió.
 - **FR-026**: Al volver la conexión, el escáner DEBE sincronizar los ingresos pendientes con su hora
   real. Si dos escáneres admitieron la misma entrada, se conserva el primero y el resto queda en un
   reporte de dobles ingresos para el organizador.
-- **FR-027**: La lista blanca y los ingresos ya sincronizados DEBEN borrarse del escáner en un plazo
-  definido después de terminar el evento.
+- **FR-027**: La lista blanca y los ingresos ya sincronizados DEBEN borrarse de los teléfonos del
+  personal de puerta en cuanto el organizador finaliza el evento (FR-021e): en ese momento si el teléfono
+  tiene conexión, o en su siguiente conexión. Si el organizador no lo finaliza, cada teléfono DEBE borrar
+  la lista por su cuenta 12 horas después de la apertura de puertas, aunque no tenga conexión. Los
+  ingresos aún sin sincronizar se conservan, sin nombres, solo hasta subirlos.
 
 **Privacidad, seguridad y contrato**
 
@@ -497,7 +527,8 @@ los tres ingresos aparecen en el tablero.
 - **Ingreso (check-in)**: que una entrada fue admitida, cuándo, por quién y de qué forma: con QR en
   línea, con QR sin conexión o manual.
 - **Personal de puerta**: persona designada por el organizador para validar en un evento.
-- **Ajustes de puertas**: por evento, cuánto antes del inicio abren las puertas (por defecto 3 horas).
+- **Ajustes de puertas**: por evento, cuánto antes del inicio abren las puertas (por defecto 3 horas) y
+  si el organizador ya finalizó el evento (ingreso cerrado).
 - **Lista blanca del evento** (P2): las entradas de un evento con su llave pública, estado y nombre
   visible, para validar sin conexión. Se guarda cifrada en el escáner y se borra tras el evento.
 - **Doble ingreso** (P2): conflicto detectado al sincronizar dos admisiones de la misma entrada.
@@ -527,9 +558,14 @@ los tres ingresos aparecen en el tablero.
 ## Assumptions
 
 - **Ventana de puertas abiertas:** configurable por evento (FR-021a); 3 horas antes del inicio por
-  defecto, hasta el fin del evento o 12 horas después del inicio si no tiene fin. Vive en
-  `checkin-service` junto al personal de puerta, para no cambiar el contrato del evento de la Ola 1.
-- **Plazo de borrado del escáner (P2):** 24 horas después del fin del evento.
+  defecto, hasta que el organizador finaliza el evento o, si no lo hace, 12 horas después de la apertura.
+  Vive en `checkin-service` junto al personal de puerta, para no cambiar el contrato del evento de la
+  Ola 1.
+- **"Finalizar el evento" en esta ola** cierra el ingreso y borra las listas; no cambia el estado del
+  evento en `event-service`. El estado `COMPLETED` ya está en el contrato pero ninguna operación lo
+  asigna; cuando la Ola 5 (archivo) agregue el cierre del evento, deberá cerrar también el ingreso.
+- **Teléfono como segunda validación:** la app no lo registra hoy (solo correo), así que queda fuera de
+  esta ola.
 - **Tolerancia de reloj:** ±1 ventana de 15 segundos, como en la decisión del lead; puede ajustarse en
   la aclaración si las pruebas en dispositivos lo piden.
 - **El personal de puerta** se elige entre personas registradas, con la búsqueda de usuarios de la
