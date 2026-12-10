@@ -79,6 +79,8 @@ coordinada entre escáneres en tiempo real; mostrar el QR en la web; check-in po
   nuevo al marcar "Usado". Sin lista, el escáner solo revisa formato y hora (Alex, opción C).
 - Q: ¿Desde cuánto tiempo antes del inicio se puede validar en la puerta? → A: lo configura el
   organizador en cada evento, con 3 horas antes del inicio por defecto (Alex, opción D).
+- Q: ¿Cuántas veces puede un invitado mover su entrada a otro teléfono en un mismo evento? → A: 3
+  veces (Alex, opción B).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -400,8 +402,8 @@ los tres ingresos aparecen en el tablero.
   servicio de eventos. El mecanismo de aviso entre servicios se fija en el plan.
 - **FR-018**: Al sincronizarse, la app DEBE borrar del teléfono la entrada anulada y su llave.
 - **FR-019**: El invitado DEBE poder mover su entrada a otro teléfono: el teléfono nuevo genera una
-  llave nueva y la anterior queda anulada al instante. El número de cambios por entrada está limitado
-  (ver Assumptions). Una entrada ya usada no se puede mover.
+  llave nueva y la anterior queda anulada al instante. Se puede mover a lo sumo 3 veces por entrada; el
+  cuarto intento se rechaza con el motivo. Una entrada ya usada no se puede mover.
 
 **Personal de puerta**
 
@@ -501,7 +503,6 @@ los tres ingresos aparecen en el tablero.
 - **Ventana de puertas abiertas:** configurable por evento (FR-021a); 3 horas antes del inicio por
   defecto, hasta el fin del evento o 12 horas después del inicio si no tiene fin. Vive en
   `checkin-service` junto al personal de puerta, para no cambiar el contrato del evento de la Ola 1.
-- **Límite de cambios de teléfono:** 3 por entrada y evento.
 - **Plazo de borrado del escáner (P2):** 24 horas después del fin del evento.
 - **Tolerancia de reloj:** ±1 ventana de 15 segundos, como en la decisión del lead; puede ajustarse en
   la aclaración si las pruebas en dispositivos lo piden.
