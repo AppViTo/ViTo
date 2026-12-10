@@ -37,7 +37,7 @@ Ola 2b)**:
 | 3 | Mover mi entrada a este teléfono (`rebindTicket`) | Invitado | `checkin-service` | P1 |
 | 4 | Validar un código en la puerta y marcarlo como usado (`validateCheckIn`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 5 | Designar, quitar y listar personal de puerta (`addGateStaff`, `removeGateStaff`, `listGateStaff`) | Organizador | `checkin-service` | P1 |
-| 5a | Ver y cambiar la apertura y la hora de cierre de puertas (`getGateSettings`, `updateGateSettings`) | Organizador (ver: también el personal de puerta) | `checkin-service` | P1 |
+| 5a | Ver y cambiar la apertura, la hora de cierre y la política de cierre de puertas (`getGateSettings`, `updateGateSettings`) | Organizador (ver: también el personal de puerta) | `checkin-service` | P1 |
 | 5b | Confirmar el cierre de puertas en el propio escáner (`confirmGateClosure`) | Personal de puerta u organizador | `checkin-service` | P1 |
 | 5c | Finalizar el evento: ordenar el borrado de las listas en los teléfonos del personal (`finishEventCheckIn`) | Organizador | `checkin-service` | P1 |
 | 6 | Estadísticas de ingreso (`getCheckInStats`) | Organizador o personal de puerta | `checkin-service` | P1 |
@@ -100,6 +100,11 @@ coordinada entre escáneres en tiempo real; mostrar el QR en la web; check-in po
 - Q: ¿El cierre de puertas es lo mismo que el cierre del evento? → A: no. El organizador define la hora de
   cierre de puertas y el personal de puerta confirma el cierre en su escáner; el cierre del evento es
   cuando el organizador lo da por finalizado, y es lo que dispara el borrado de las listas (Alex).
+- Q: Al llegar la hora de cierre, ¿el escáner deja de validar solo o sigue hasta que el personal confirme?
+  → A: lo configura el organizador en cada evento, porque cada evento tiene su propia política de ingreso:
+  "cierre al confirmar" (el escáner sigue validando hasta que el personal confirma) o "cierre automático"
+  (todos los escáneres dejan de validar a la hora fijada y el personal solo confirma que lo vio). Por
+  defecto, "cierre al confirmar" (Alex).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -260,11 +265,14 @@ opción desaparece y sus validaciones se rechazan.
    usuario de cada persona, nunca correo ni teléfono.
 5. **Given** designar dos veces a la misma persona, **When** se repite, **Then** no es un error y no
    se duplica.
-6. **Given** el organizador define la hora de cierre de puertas, **When** llega esa hora, **Then** cada
+6. **Given** un evento con política "cierre al confirmar", **When** llega la hora de cierre, **Then** cada
    escáner muestra "Es hora de cerrar puertas" y la persona a cargo confirma el cierre; desde ese momento
    ese escáner ya no valida (ni con QR ni manual) y el organizador ve qué escáneres confirmaron.
-7. **Given** llegó la hora de cierre y aún hay fila en una puerta, **When** el personal todavía no
-   confirma, **Then** ese escáner sigue validando hasta que confirme.
+7. **Given** un evento con política "cierre al confirmar" y fila en una puerta a la hora de cierre,
+   **When** el personal todavía no confirma, **Then** ese escáner sigue validando hasta que confirme.
+7a. **Given** un evento con política "cierre automático", **When** llega la hora de cierre, **Then** todos
+   los escáneres dejan de validar en ese momento y muestran "Las puertas cerraron", que el personal
+   confirma como enterado; un código escaneado después se rechaza aunque nadie haya confirmado.
 8. **Given** una puerta ya cerró, **When** el organizador cambia la hora de cierre a más tarde, **Then**
    las puertas vuelven a abrir hasta la hora nueva, mientras el evento no esté finalizado.
 9. **Given** las puertas ya cerraron, **When** el organizador finaliza el evento, **Then** se ordena el
@@ -371,8 +379,11 @@ los tres ingresos aparecen en el tablero.
   fechas actuales del evento.
 - **Validación antes de tiempo:** fuera de la ventana de apertura de puertas, el escáner rechaza con
   "las puertas aún no abren" y la hora a la que abren.
-- **Validación con las puertas cerradas:** un escáner que ya confirmó el cierre rechaza con "las puertas
-  ya cerraron"; otro escáner que aún no confirma sigue validando.
+- **Validación con las puertas cerradas:** con "cierre al confirmar", un escáner que ya confirmó rechaza
+  con "las puertas ya cerraron" y otro que aún no confirma sigue validando; con "cierre automático",
+  todos rechazan desde la hora de cierre.
+- **Cambio de política con el evento en curso:** rige desde ese momento; si se pasa a "cierre automático"
+  después de la hora de cierre, todos los escáneres cierran de inmediato.
 - **Escáner sin conexión a la hora del cierre (P2):** conoce la hora de cierre por la lista blanca, avisa y
   deja confirmar el cierre sin red; la confirmación se sincroniza como los ingresos.
 - **El organizador cambia la apertura con el evento en curso:** el cambio rige desde la siguiente
@@ -481,9 +492,13 @@ los tres ingresos aparecen en el tablero.
   pueden validar entradas, entre 0 y 24 horas, en pasos de 15 minutos. Si no lo fija, son 3 horas. El
   personal de puerta puede ver la apertura, no cambiarla.
 - **FR-021f**: El organizador DEBE poder fijar la hora de cierre de puertas del evento y cambiarla mientras
-  el evento no esté finalizado. Al llegar esa hora, cada escáner avisa y su personal confirma el cierre;
-  al confirmar, ese escáner deja de validar (con QR y manual). Hasta confirmar, el escáner sigue validando,
-  para atender la fila que quede. El organizador ve qué escáneres confirmaron. Si el organizador mueve la
+  el evento no esté finalizado, y elegir la política de cierre del evento:
+  - **"Cierre al confirmar"** (por defecto): al llegar la hora, cada escáner avisa y sigue validando, para
+    atender la fila que quede, hasta que su personal confirma el cierre; desde ahí ese escáner deja de
+    validar (con QR y manual).
+  - **"Cierre automático"**: al llegar la hora, todos los escáneres dejan de validar; el personal solo
+    confirma que vio el aviso.
+  En las dos, el organizador ve qué escáneres confirmaron. Si el organizador mueve la
   hora de cierre a más tarde, las puertas vuelven a abrir hasta la hora nueva. Sin hora de cierre fijada,
   las puertas quedan abiertas hasta que el evento se finaliza o, si no se finaliza, hasta 12 horas después
   de la apertura.
@@ -491,9 +506,9 @@ los tres ingresos aparecen en el tablero.
   evento por finalizado desde la gestión de puertas. Al hacerlo, se cierran las puertas que sigan abiertas
   y se ordena el borrado de las listas en los teléfonos del personal (FR-027). Finalizar no se puede
   deshacer.
-- **FR-021b**: La apertura, la hora de cierre y el estado de cierre de cada escáner DEBEN estar disponibles
-  en el servicio de check-in sin consultar a otro servicio al validar (FR-014). La apertura y la hora de
-  cierre viajan en la lista blanca (FR-024) para el modo sin conexión.
+- **FR-021b**: La apertura, la hora de cierre, la política de cierre y el estado de cierre de cada escáner
+  DEBEN estar disponibles en el servicio de check-in sin consultar a otro servicio al validar (FR-014). La
+  apertura, la hora y la política de cierre viajan en la lista blanca (FR-024) para el modo sin conexión.
 
 **Seguimiento en vivo**
 
@@ -553,8 +568,8 @@ los tres ingresos aparecen en el tablero.
   línea, con QR sin conexión o manual.
 - **Personal de puerta**: persona designada por el organizador para validar en un evento.
 - **Ajustes de puertas**: por evento, cuánto antes del inicio abren las puertas (por defecto 3 horas), la
-  hora de cierre de puertas (opcional), qué escáneres confirmaron el cierre y si el organizador ya
-  finalizó el evento.
+  hora de cierre de puertas (opcional), la política de cierre ("cierre al confirmar" por defecto, o
+  "cierre automático"), qué escáneres confirmaron el cierre y si el organizador ya finalizó el evento.
 - **Lista blanca del evento** (P2): las entradas de un evento con su llave pública, estado y nombre
   visible, para validar sin conexión. Se guarda cifrada en el escáner y se borra tras el evento.
 - **Doble ingreso** (P2): conflicto detectado al sincronizar dos admisiones de la misma entrada.
