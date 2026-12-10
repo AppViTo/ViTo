@@ -93,8 +93,9 @@ coordinada entre escáneres en tiempo real; mostrar el QR en la web; check-in po
 
 ### Session 2026-12-10 (revisión del lead)
 
-- Q: ¿Cuándo se borran las listas de los teléfonos del personal de puerta? → A: en cuanto el organizador
-  declara finalizado el evento; si no lo hace, 12 horas después de que abrieron las puertas (Alex).
+- Q: ¿Cuándo se borran las listas de los teléfonos del personal de puerta? → A: cuando el personal
+  confirma el cierre de puertas en su escáner; si no lo confirma, cuando el organizador finaliza el
+  evento (Alex; reemplaza la primera respuesta, que fijaba 12 horas después de la apertura).
 - Q: ¿Cómo se confirma la identidad en un ingreso manual? → A: por nombre y una segunda validación con un
   dato registrado en la app. Hoy la app solo registra el correo (no pide teléfono), así que se usa el
   correo; el teléfono se suma cuando la app lo registre (Alex).
@@ -359,10 +360,12 @@ los tres ingresos aparecen en el tablero.
 6. **Given** dos escáneres sin conexión dejaron entrar la misma entrada, **When** sincronizan,
    **Then** se conserva el primer ingreso y el otro queda como "doble ingreso" en un reporte para el
    organizador.
-7. **Given** el organizador finaliza el evento, **When** el teléfono del escáner tiene conexión,
-   **Then** la lista blanca y los ingresos ya sincronizados se borran de inmediato.
-8. **Given** el organizador no finaliza el evento, **When** se cumplen 12 horas desde que abrieron las
-   puertas, **Then** el teléfono del escáner borra la lista por su cuenta, aunque no tenga conexión.
+7. **Given** el personal confirma el cierre de puertas en su escáner, **When** confirma, **Then** la
+   lista blanca y los ingresos ya sincronizados se borran de ese teléfono de inmediato, aunque no tenga
+   conexión.
+8. **Given** un escáner cuyo personal nunca confirmó el cierre, **When** el organizador finaliza el
+   evento, **Then** la lista se borra de ese teléfono en ese momento si tiene conexión, o en su siguiente
+   conexión.
 9. **Given** el escáner tiene ingresos sin sincronizar cuando llega el borrado, **When** se borra la
    lista, **Then** conserva solo esos ingresos pendientes, sin nombres, hasta lograr subirlos.
 
@@ -386,7 +389,11 @@ los tres ingresos aparecen en el tablero.
 - **Cambio de política con el evento en curso:** rige desde ese momento; si se pasa a "cierre automático"
   después de la hora de cierre, todos los escáneres cierran de inmediato.
 - **Escáner sin conexión a la hora del cierre (P2):** conoce la hora de cierre por la lista blanca, avisa y
-  deja confirmar el cierre sin red; la confirmación se sincroniza como los ingresos.
+  deja confirmar el cierre sin red; al confirmar borra la lista y la confirmación se sincroniza como los
+  ingresos.
+- **Las puertas reabren después de un cierre confirmado:** si el organizador mueve la hora de cierre a más
+  tarde, el escáner que ya confirmó (y borró su lista) vuelve a validar en línea y, para el modo sin
+  conexión, descarga la lista de nuevo.
 - **El organizador cambia la apertura con el evento en curso:** el cambio rige desde la siguiente
   validación; los ingresos ya registrados no se tocan.
 - **El personal de puerta es también invitado:** puede tener su entrada y escanear; no se valida a sí
@@ -537,11 +544,11 @@ los tres ingresos aparecen en el tablero.
 - **FR-026**: Al volver la conexión, el escáner DEBE sincronizar los ingresos pendientes con su hora
   real. Si dos escáneres admitieron la misma entrada, se conserva el primero y el resto queda en un
   reporte de dobles ingresos para el organizador.
-- **FR-027**: La lista blanca y los ingresos ya sincronizados DEBEN borrarse de los teléfonos del
-  personal de puerta en cuanto el organizador finaliza el evento (FR-021e): en ese momento si el teléfono
-  tiene conexión, o en su siguiente conexión. Si el organizador no lo finaliza, cada teléfono DEBE borrar
-  la lista por su cuenta 12 horas después de la apertura de puertas, aunque no tenga conexión. Los
-  ingresos aún sin sincronizar se conservan, sin nombres, solo hasta subirlos.
+- **FR-027**: La lista blanca y los ingresos ya sincronizados DEBEN borrarse de cada teléfono del
+  personal de puerta en cuanto ese personal confirma el cierre de puertas en su escáner (FR-021f), con o
+  sin conexión. Si no lo confirma, se borran cuando el organizador finaliza el evento (FR-021e): en ese
+  momento si el teléfono tiene conexión, o en su siguiente conexión. Los ingresos aún sin sincronizar se
+  conservan, sin nombres, solo hasta subirlos.
 
 **Privacidad, seguridad y contrato**
 
