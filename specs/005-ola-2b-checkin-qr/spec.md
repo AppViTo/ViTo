@@ -47,6 +47,7 @@ Ola 2b)**:
 | 8 | Descargar la lista blanca del evento (`getGateList`) | Organizador o personal de puerta | `checkin-service` | P2 |
 | 9 | Sincronizar ingresos registrados sin conexión (`syncOfflineCheckIns`) | Organizador o personal de puerta | `checkin-service` | P2 |
 | — | Canal en vivo `/ws/checkin/{eventId}` (`CHECK_IN`, `STATS_UPDATE`) | Organizador o personal de puerta | `checkin-service` | P1 (ya en `asyncapi.yaml`) |
+| — | Frames nuevos en ese canal para los cambios de puertas (apertura, cierre, reapertura, política, finalización, personal quitado) | Organizador o personal de puerta | `checkin-service` | P1 (cambio a `asyncapi.yaml`) |
 
 **Se retiran** (código sin contrato, ADR-010 y ADR-016): `POST /checkin/ticket` y
 `POST /checkin/validate` con su forma actual (secreto compartido y geolocalización),
@@ -449,6 +450,8 @@ los tres ingresos aparecen en el tablero.
 - **FR-009**: La app DEBE impedir capturas y grabaciones de la pantalla de la entrada donde el sistema
   operativo lo permita (Android) y, donde no, ocultar el QR mientras se graba o duplica la pantalla y
   avisar si se toma una captura (iOS). La expiración del código es la protección de fondo.
+- **FR-009a**: Mientras muestra el QR, la app DEBE subir el brillo de la pantalla al máximo y mantenerla
+  encendida, y devolver el brillo anterior al salir, para que la cámara del escáner lo lea a la primera.
 - **FR-010**: El QR DEBE mostrarse solo en la app móvil (Android e iOS). La web muestra "Abre la app
   para ver tu entrada".
 
@@ -477,7 +480,7 @@ los tres ingresos aparecen en el tablero.
   a `auth-service` para comprobar el correo, que es su dueño (ADR-004).
 - **FR-015**: La respuesta de validación DEBE indicar el resultado (admitido, ya usada, vencido, no
   válido, anulada, otro evento, puertas cerradas, evento cancelado) y, si se admite, el nombre visible
-  del invitado. Nunca correo, teléfono ni ubicación.
+  del invitado o, si no tiene, su nombre de usuario. Nunca correo, teléfono ni ubicación.
 
 **Anulación y cambio de teléfono**
 
@@ -495,22 +498,35 @@ los tres ingresos aparecen en el tablero.
 - **FR-019**: El invitado DEBE poder mover su entrada a otro teléfono: el teléfono nuevo genera una
   llave nueva y la anterior queda anulada al instante. Se puede mover a lo sumo 3 veces por entrada; el
   cuarto intento se rechaza con el motivo. Una entrada ya usada no se puede mover.
+- **FR-019a**: Mover la entrada DEBE pedir que la persona confirme su contraseña en el teléfono nuevo, aunque
+  ya tenga la sesión abierta: así una sesión robada no basta para quitarle la entrada a su dueño. Cada
+  movimiento queda registrado (cuándo y desde qué tipo de dispositivo) y el teléfono anterior, al
+  conectarse, muestra "Tu entrada se movió a otro teléfono".
 
 **Personal de puerta**
 
 - **FR-020**: El organizador DEBE poder designar a personas registradas como personal de puerta de su
   evento, quitarlas y listarlas. Designar dos veces no es un error.
+- **FR-020a**: Un evento DEBE tener como máximo 20 personas de puerta, para acotar cuántos teléfonos
+  guardan la lista. Al quitar a una persona del personal, el servidor rechaza sus validaciones desde ese
+  momento y ordena borrar su lista (FR-027) en su siguiente conexión; los ingresos que esa persona
+  registre sin conexión con hora posterior a cuando se la quitó no se aceptan al sincronizar y quedan en
+  el reporte (FR-022a).
 - **FR-021**: El personal de puerta DEBE poder validar, ver estadísticas, ver los últimos ingresos y
   registrar ingresos manuales (FR-021c) del evento, y nada más: no edita el evento ni ve la lista
   completa de invitados.
 - **FR-021c**: Si un invitado aceptado no puede mostrar su QR, el organizador o el personal de puerta
-  DEBEN poder buscarlo por nombre (mínimo 2 caracteres) entre los invitados aceptados del evento que aún
-  no han entrado, y registrar un ingreso manual. Se aplican la apertura de puertas y la regla de un solo
+  DEBEN poder buscarlo por nombre (mínimo 3 caracteres, como máximo 10 resultados por búsqueda) entre los
+  invitados aceptados del evento que aún no han entrado, y registrar un ingreso manual. Se aplican la apertura de puertas y la regla de un solo
   ingreso por entrada (FR-013). Además del nombre, DEBE haber una segunda validación: el invitado dice
   el correo con el que se registró en la app, el personal lo escribe y el servidor responde solo si
   coincide o no, sin revelar nunca el correo registrado. Tras 3 intentos fallidos para una misma persona
   en el evento, solo el organizador puede registrar su ingreso manual. El ingreso manual queda marcado
   como tal, con quién lo registró, y figura en un reporte de ingresos manuales para el organizador.
+- **FR-021h**: Para que el ingreso manual no sirva para sacar la lista de invitados ni para adivinar
+  correos, DEBE haber límites por persona de puerta: como máximo 30 búsquedas por minuto y 10 correos
+  fallidos por hora, sumando todos los invitados. Al superarlos, esa persona no puede hacer ingresos
+  manuales hasta que pase el plazo, y el organizador lo ve en el reporte.
 - **FR-021d**: El ingreso manual DEBE hacerse en línea, porque la segunda validación la resuelve el
   servidor; sin conexión (P2) no está disponible. La lista blanca nunca lleva correos ni datos para
   comprobarlos.
@@ -534,7 +550,7 @@ los tres ingresos aparecen en el tablero.
 - **FR-021e**: El cierre del evento es distinto del cierre de puertas: el organizador DEBE poder dar el
   evento por finalizado desde la gestión de puertas. Al hacerlo, se cierran las puertas que sigan abiertas
   y se ordena el borrado de las listas en los teléfonos del personal (FR-027). Finalizar no se puede
-  deshacer.
+  deshacer, así que la app DEBE pedir una confirmación explícita que diga qué se va a borrar.
 - **FR-021g**: El organizador DEBE poder fijar la duración máxima del evento, contada desde su inicio, entre
   1 hora y 7 días. Si no la fija, es la fecha de fin del evento o, si no tiene fin, 24 horas después del
   inicio. Al cumplirse, aunque nadie haya confirmado el cierre ni finalizado el evento: las puertas
@@ -554,21 +570,35 @@ los tres ingresos aparecen en el tablero.
   dobles ingresos detectados al sincronizar (FR-026). Es el reporte que citan FR-021c y FR-026.
 - **FR-023**: Cada ingreso DEBE emitirse en vivo por el canal `/ws/checkin/{eventId}` ya definido en
   `asyncapi.yaml` (`CHECK_IN` y `STATS_UPDATE`), solo hacia el organizador y su personal de puerta.
+- **FR-023a**: Los cambios de puertas (apertura, hora y política de cierre, reapertura, finalización del
+  evento y personal quitado) DEBEN llegar en vivo a los escáneres conectados por ese mismo canal, sin
+  esperar al siguiente escaneo. Eso exige agregar frames a `/ws/checkin/{eventId}` en `asyncapi.yaml`
+  dentro del contrato de esta ola.
 
 **Modo sin conexión (P2)**
 
 - **FR-024**: El organizador y el personal de puerta DEBEN poder descargar la lista blanca del evento:
   identificador de cada entrada, su llave pública vigente, su estado y el nombre visible completo del
-  invitado, para mostrarlo al admitir sin red. Nunca correo, teléfono ni ubicación. Se actualiza por
+  invitado (o su nombre de usuario, si no tiene), para mostrarlo al admitir sin red. Nunca correo, teléfono ni ubicación. Se actualiza por
   incrementos. Como el teléfono del escáner guarda la lista de asistentes, la app la mantiene en el
   almacenamiento seguro del teléfono, la borra según FR-027 y no la muestra como lista: un nombre solo
   aparece al admitir esa entrada, así el personal sigue sin ver la lista completa de invitados (FR-021).
 - **FR-025**: Sin conexión, el escáner DEBE validar con las mismas reglas de FR-012 contra la lista
   blanca y su propio reloj, registrar cada ingreso en el teléfono y rechazar una entrada que ese mismo
   teléfono ya admitió.
+- **FR-025a**: Sin conexión, el escáner DEBE usar su propio desfase con la hora del servidor (guardado al
+  descargar la lista) y detectar si alguien cambia el reloj del teléfono; si lo detecta, deja de validar
+  sin conexión hasta reconectar. Así no se puede atrasar el reloj del escáner para aceptar capturas viejas.
 - **FR-026**: Al volver la conexión, el escáner DEBE sincronizar los ingresos pendientes con su hora
   real. Si dos escáneres admitieron la misma entrada, se conserva el primero y el resto queda en un
   reporte de dobles ingresos para el organizador.
+- **FR-026a**: Cada ingreso sin conexión DEBE sincronizarse junto con el código firmado que se presentó en
+  la puerta. El servidor verifica esa firma y que la ventana de tiempo coincida con la hora del ingreso; un
+  ingreso sin prueba válida se rechaza y queda en el reporte. Así un escáner no puede inventar ingresos
+  (por ejemplo, para "gastar" la entrada de otra persona).
+- **FR-026b**: Si al sincronizar resulta que la entrada ya estaba anulada cuando se admitió sin conexión
+  (la lista estaba desactualizada), el ingreso se conserva pero queda marcado en el reporte como
+  "ingreso con entrada anulada".
 - **FR-027**: La lista blanca y los ingresos ya sincronizados DEBEN borrarse de cada teléfono del
   personal de puerta en cuanto ese personal confirma el cierre de puertas en su escáner (FR-021f), con o
   sin conexión. Si no lo confirma, se borran cuando el organizador finaliza el evento (FR-021e): en ese
@@ -588,6 +618,8 @@ los tres ingresos aparecen en el tablero.
 - **FR-030**: Todas las operaciones de esta ola requieren sesión, responden los errores con el envelope
   único (ADR-003) y figuran en `openapi.yaml` con `operationId`, ejemplos y fixtures 2xx y de error antes
   de implementarse (Principio I). Las listas son arrays planos (ADR-002).
+- **FR-030a**: Las operaciones de esta ola DEBEN tener límite de tasa por usuario (CONVENTIONS §9): emitir
+  y mover entradas, validar por escáner, buscar e intentar ingresos manuales, y descargar la lista.
 - **FR-031**: Las rutas actuales de check-in y QR que no entran al contrato DEBEN retirarse, incluidas las
   dos de `event-service` (ADR-016).
 - **FR-032**: Cada ingreso DEBE dejar un registro que otros servicios puedan consumir después (por ejemplo,
