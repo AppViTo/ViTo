@@ -602,11 +602,18 @@ depende del contrato.
   restaurada, `POST /auth/register` deja de enviar `displayName` (fuera de
   `RegisterRequest`; hallazgo para RFC) y los flujos se verifican contra el mock.
 
-### T-F02 · Retirar `MockApiService` (home, people) — 🟢 READY (T-C11 ✅ #320; la parte de people va en T-F13) · P1
+### T-F02 · Retirar `MockApiService` (home, people) — ✅ HECHA (#198, hotfix #199; people con datos reales en #334) · P1
 - Home necesita eventos (`GET /events` → D-03), que ya están en el contrato de la Ola 1 (#253).
 - People necesita la Ola 2a: `searchUsers` en `GET /api/v1/users/search`, cuyo dueño es
   `auth-service` según el RFC #277 (no `social/search`), y el grafo social. Su contrato (T-C11)
   se mergeó en #320; la parte de people la cierra T-F13.
+- **Cierre (2026-12-10):** `MockApiService` se borró en #198 y el hotfix #199 (Bug-F04 a
+  Bug-F06). Desde entonces el home carga `scope=mine`, `scope=invited` y `scope=upcoming`, y
+  "Mi Gente" carga a quién sigues, quién te sigue y `searchUsers` desde #334 (T-F13). En
+  `develop` no queda ninguna referencia a `MockApiService`.
+- **Fuera de esta tarea:** el home muestra vacías "Transmitiendo ahora", "Historias" y "Amigos
+  activos" porque aún no tienen contrato (decisión de Bug-F04). Si se ocultan o se llenan
+  (p. ej. "Amigos activos" con `listFollowing`), va en una tarea nueva.
 
 ### T-F03 · Wiring de blocs y rutas — ✅ HECHA (#63) · P1
 - **Qué:** proveer `CheckInBloc` donde se usan sus páginas (o en el `MultiBlocProvider`
