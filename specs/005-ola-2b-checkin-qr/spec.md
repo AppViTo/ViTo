@@ -37,7 +37,7 @@ Ola 2b)**:
 | 3 | Mover mi entrada a este teléfono (`rebindTicket`) | Invitado | `checkin-service` | P1 |
 | 4 | Validar un código en la puerta y marcarlo como usado (`validateCheckIn`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 5 | Designar, quitar y listar personal de puerta (`addGateStaff`, `removeGateStaff`, `listGateStaff`) | Organizador | `checkin-service` | P1 |
-| 5a | Ver y cambiar la apertura, la hora de cierre y la política de cierre de puertas (`getGateSettings`, `updateGateSettings`) | Organizador (ver: también el personal de puerta) | `checkin-service` | P1 |
+| 5a | Ver y cambiar la apertura, la hora de cierre, la política de cierre de puertas y la duración máxima del evento (`getGateSettings`, `updateGateSettings`) | Organizador (ver: también el personal de puerta) | `checkin-service` | P1 |
 | 5b | Confirmar el cierre de puertas en el propio escáner (`confirmGateClosure`) | Personal de puerta u organizador | `checkin-service` | P1 |
 | 5c | Finalizar el evento: ordenar el borrado de las listas en los teléfonos del personal (`finishEventCheckIn`) | Organizador | `checkin-service` | P1 |
 | 6 | Estadísticas de ingreso (`getCheckInStats`) | Organizador o personal de puerta | `checkin-service` | P1 |
@@ -56,7 +56,8 @@ Ola 2b)**:
 
 **Fuera de alcance:** torniquetes y lectores físicos (el diseño con llave pública les sirve después);
 el ítem "X llegó al evento" en el mosaico (consumidor de `checkin-events`); transferir o revender
-entradas; que el organizador anule a mano la entrada de un invitado; validación sin conexión
+entradas; entradas para acompañantes sin cuenta (niños, "+1": cada asistente necesita su cuenta); que el
+organizador anule a mano la entrada de un invitado; validación sin conexión
 coordinada entre escáneres en tiempo real; mostrar el QR en la web; check-in por geolocalización.
 
 ## Clarifications
@@ -96,6 +97,15 @@ coordinada entre escáneres en tiempo real; mostrar el QR en la web; check-in po
 - Q: ¿Cuándo se borran las listas de los teléfonos del personal de puerta? → A: cuando el personal
   confirma el cierre de puertas en su escáner; si no lo confirma, cuando el organizador finaliza el
   evento (Alex; reemplaza la primera respuesta, que fijaba 12 horas después de la apertura).
+- Q: Si nadie confirma el cierre ni finaliza el evento, ¿cuándo se borran las listas? → A: el organizador
+  define la duración máxima del evento; al cumplirse, cada teléfono del personal borra su lista por su
+  cuenta, aunque no tenga conexión (Alex).
+- Q: Cuando el evento termina, ¿qué pasa con la entrada en el teléfono del invitado? → A: la app borra la
+  llave y deja de mostrar el QR; el evento queda en el historial con "Asististe" o "No asististe" (Alex).
+- Q: ¿Cuánto tiempo guarda el servidor quién entró y cuándo? → A: 90 días después del evento; después,
+  solo los totales, sin nombres. Las llaves públicas se borran al terminar el evento (Alex).
+- Q: ¿Entran acompañantes sin cuenta (niños, adultos mayores, "+1")? → A: no en esta ola; cada asistente
+  necesita su cuenta y el caso sin celular lo cubre el ingreso manual (Alex).
 - Q: ¿Cómo se confirma la identidad en un ingreso manual? → A: por nombre y una segunda validación con un
   dato registrado en la app. Hoy la app solo registra el correo (no pide teléfono), así que se usa el
   correo; el teléfono se suma cuando la app lo registre (Alex).
@@ -166,6 +176,9 @@ la entrada muestra un QR que cambia cada 15 segundos y un escáner en línea lo 
    mientras dure; si se toma una captura, la app avisa que la captura no sirve para entrar.
 6. **Given** alguien abre el evento en la web, **When** busca su entrada, **Then** ve el mensaje
    "Abre la app para ver tu entrada" y ningún QR.
+7. **Given** el evento terminó (el organizador lo finalizó o se cumplió su duración máxima), **When** el
+   invitado abre el evento, **Then** ya no ve ningún QR, la llave se borró del teléfono y el evento
+   figura en su historial con "Asististe" o "No asististe".
 
 ---
 
@@ -366,6 +379,8 @@ los tres ingresos aparecen en el tablero.
 8. **Given** un escáner cuyo personal nunca confirmó el cierre, **When** el organizador finaliza el
    evento, **Then** la lista se borra de ese teléfono en ese momento si tiene conexión, o en su siguiente
    conexión.
+8a. **Given** nadie confirmó el cierre ni finalizó el evento, **When** se cumple la duración máxima del
+   evento, **Then** cada teléfono del personal borra su lista por su cuenta, aunque no tenga conexión.
 9. **Given** el escáner tiene ingresos sin sincronizar cuando llega el borrado, **When** se borra la
    lista, **Then** conserva solo esos ingresos pendientes, sin nombres, hasta lograr subirlos.
 
@@ -473,6 +488,10 @@ los tres ingresos aparecen en el tablero.
   check-in, porque de ella depende la apertura de puertas (FR-021a). El mecanismo de aviso entre
   servicios se fija en el plan.
 - **FR-018**: Al sincronizarse, la app DEBE borrar del teléfono la entrada anulada y su llave.
+- **FR-018a**: Cuando el evento termina (el organizador lo finaliza, FR-021e, o se cumple su duración
+  máxima, FR-021g), la app DEBE borrar la llave del teléfono del invitado y dejar de mostrar el QR; el
+  evento queda en su historial con "Asististe" o "No asististe". Sin conexión, lo hace por su cuenta al
+  cumplirse la duración máxima.
 - **FR-019**: El invitado DEBE poder mover su entrada a otro teléfono: el teléfono nuevo genera una
   llave nueva y la anterior queda anulada al instante. Se puede mover a lo sumo 3 veces por entrada; el
   cuarto intento se rechaza con el motivo. Una entrada ya usada no se puede mover.
@@ -510,15 +529,21 @@ los tres ingresos aparecen en el tablero.
     confirma que vio el aviso.
   En las dos, el organizador ve qué escáneres confirmaron. Si el organizador mueve la
   hora de cierre a más tarde, las puertas vuelven a abrir hasta la hora nueva. Sin hora de cierre fijada,
-  las puertas quedan abiertas hasta que el evento se finaliza o, si no se finaliza, hasta 12 horas después
-  de la apertura.
+  las puertas quedan abiertas hasta que el evento se finaliza o, si no se finaliza, hasta que se cumple su
+  duración máxima (FR-021g). La hora de cierre nunca puede pasar de ese límite.
 - **FR-021e**: El cierre del evento es distinto del cierre de puertas: el organizador DEBE poder dar el
   evento por finalizado desde la gestión de puertas. Al hacerlo, se cierran las puertas que sigan abiertas
   y se ordena el borrado de las listas en los teléfonos del personal (FR-027). Finalizar no se puede
   deshacer.
+- **FR-021g**: El organizador DEBE poder fijar la duración máxima del evento, contada desde su inicio, entre
+  1 hora y 7 días. Si no la fija, es la fecha de fin del evento o, si no tiene fin, 24 horas después del
+  inicio. Al cumplirse, aunque nadie haya confirmado el cierre ni finalizado el evento: las puertas
+  cierran, cada teléfono del personal borra su lista (FR-027) y cada teléfono de invitado borra su llave
+  (FR-018a), con o sin conexión, y el evento cuenta como terminado para el check-in.
 - **FR-021b**: La apertura, la hora de cierre, la política de cierre y el estado de cierre de cada escáner
   DEBEN estar disponibles en el servicio de check-in sin consultar a otro servicio al validar (FR-014). La
-  apertura, la hora y la política de cierre viajan en la lista blanca (FR-024) para el modo sin conexión.
+  apertura, la hora y la política de cierre y la duración máxima viajan en la lista blanca (FR-024) para el
+  modo sin conexión; la duración máxima también viaja en la entrada del invitado (FR-018a).
 
 **Seguimiento en vivo**
 
@@ -547,12 +572,17 @@ los tres ingresos aparecen en el tablero.
 - **FR-027**: La lista blanca y los ingresos ya sincronizados DEBEN borrarse de cada teléfono del
   personal de puerta en cuanto ese personal confirma el cierre de puertas en su escáner (FR-021f), con o
   sin conexión. Si no lo confirma, se borran cuando el organizador finaliza el evento (FR-021e): en ese
-  momento si el teléfono tiene conexión, o en su siguiente conexión. Los ingresos aún sin sincronizar se
-  conservan, sin nombres, solo hasta subirlos.
+  momento si el teléfono tiene conexión, o en su siguiente conexión. Si tampoco se finaliza, cada teléfono
+  las borra por su cuenta al cumplirse la duración máxima del evento (FR-021g), aunque no tenga conexión.
+  Los ingresos aún sin sincronizar se conservan, sin nombres, solo hasta subirlos.
 
 **Privacidad, seguridad y contrato**
 
 - **FR-028**: Las entradas NO DEBEN guardar latitud, longitud ni ubicación del ingreso.
+- **FR-028a**: El servidor DEBE borrar las llaves públicas de las entradas cuando el evento termina
+  (finalizado o duración máxima cumplida), y conservar los ingresos con datos de personas (quién entró,
+  cuándo y quién lo registró) solo 90 días después del evento. Pasado ese plazo, quedan solo los totales,
+  sin datos personales (Principio IX).
 - **FR-029**: Ningún log, traza ni métrica DEBE contener un código QR completo, una firma, una llave ni
   datos personales sensibles (Principio VI).
 - **FR-030**: Todas las operaciones de esta ola requieren sesión, responden los errores con el envelope
@@ -583,9 +613,10 @@ los tres ingresos aparecen en el tablero.
 - **Personal de puerta**: persona designada por el organizador para validar en un evento.
 - **Ajustes de puertas**: por evento, cuánto antes del inicio abren las puertas (por defecto 3 horas), la
   hora de cierre de puertas (opcional), la política de cierre ("cierre al confirmar" por defecto, o
-  "cierre automático"), qué escáneres confirmaron el cierre y si el organizador ya finalizó el evento.
+  "cierre automático"), la duración máxima del evento, qué escáneres confirmaron el cierre y si el
+  organizador ya finalizó el evento.
 - **Lista blanca del evento** (P2): las entradas de un evento con su llave pública, estado y nombre
-  visible, para validar sin conexión. Se guarda cifrada en el escáner y se borra tras el evento.
+  visible, para validar sin conexión. Se guarda cifrada en el escáner y se borra según FR-027.
 - **Doble ingreso** (P2): conflicto detectado al sincronizar dos admisiones de la misma entrada.
 
 ## Success Criteria *(mandatory)*
@@ -609,6 +640,8 @@ los tres ingresos aparecen en el tablero.
 - **SC-008**: Ningún log, respuesta ni fixture contiene un QR completo, una llave, una firma, un correo,
   un teléfono o una ubicación (verificado con una prueba automática).
 - **SC-009**: Un evento de prueba de 150 invitados entra completo por 2 puertas en menos de 10 minutos.
+- **SC-010**: Cumplida la duración máxima del evento, el 100 % de los teléfonos del personal ya no tiene la
+  lista y el 100 % de los teléfonos de invitados ya no tiene la llave, aunque hayan estado sin conexión.
 
 ## Assumptions
 
