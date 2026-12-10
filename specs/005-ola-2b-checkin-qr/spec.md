@@ -37,6 +37,7 @@ Ola 2b)**:
 | 3 | Mover mi entrada a este teléfono (`rebindTicket`) | Invitado | `checkin-service` | P1 |
 | 4 | Validar un código en la puerta y marcarlo como usado (`validateCheckIn`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 5 | Designar, quitar y listar personal de puerta (`addGateStaff`, `removeGateStaff`, `listGateStaff`) | Organizador | `checkin-service` | P1 |
+| 5a | Ver y cambiar desde cuándo abren las puertas (`getGateSettings`, `updateGateSettings`) | Organizador (ver: también el personal de puerta) | `checkin-service` | P1 |
 | 6 | Estadísticas de ingreso (`getCheckInStats`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 7 | Últimos en entrar, paginado (`listRecentCheckIns`) | Organizador o personal de puerta | `checkin-service` | P1 |
 | 8 | Descargar la lista blanca del evento (`getGateList`) | Organizador o personal de puerta | `checkin-service` | P2 |
@@ -76,6 +77,8 @@ coordinada entre escáneres en tiempo real; mostrar el QR en la web; check-in po
 - Q: En el modo en línea, ¿quién verifica la firma del QR? → A: los dos. Si el escáner tiene la lista
   blanca, verifica la firma en el teléfono y rechaza al instante; el servidor siempre la verifica de
   nuevo al marcar "Usado". Sin lista, el escáner solo revisa formato y hora (Alex, opción C).
+- Q: ¿Desde cuánto tiempo antes del inicio se puede validar en la puerta? → A: lo configura el
+  organizador en cada evento, con 3 horas antes del inicio por defecto (Alex, opción D).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -320,7 +323,9 @@ los tres ingresos aparecen en el tablero.
 - **Cambio de fecha del evento:** la entrada no cambia; la ventana en la que se puede validar sigue las
   fechas actuales del evento.
 - **Validación antes de tiempo:** fuera de la ventana de apertura de puertas, el escáner rechaza con
-  "las puertas aún no abren".
+  "las puertas aún no abren" y la hora a la que abren.
+- **El organizador cambia la apertura con el evento en curso:** el cambio rige desde la siguiente
+  validación; los ingresos ya registrados no se tocan.
 - **El personal de puerta es también invitado:** puede tener su entrada y escanear; no se valida a sí
   mismo de forma distinta.
 - **El organizador es también asistente:** no necesita entrada para su propio evento.
@@ -405,6 +410,15 @@ los tres ingresos aparecen en el tablero.
 - **FR-021**: El personal de puerta DEBE poder validar, ver estadísticas y ver los últimos ingresos del
   evento, y nada más (no edita el evento ni ve la lista de invitados).
 
+**Apertura de puertas**
+
+- **FR-021a**: El organizador DEBE poder fijar, para cada evento, cuánto tiempo antes del inicio se
+  pueden validar entradas, entre 0 y 24 horas, en pasos de 15 minutos. Si no lo fija, son 3 horas. Las
+  puertas cierran al fin del evento o, si el evento no tiene fin, 12 horas después del inicio. El
+  personal de puerta puede ver la apertura, no cambiarla.
+- **FR-021b**: La apertura DEBE estar disponible en el servicio de check-in sin consultar a otro servicio
+  al validar (FR-014), y viaja en la lista blanca (FR-024) para el modo sin conexión.
+
 **Seguimiento en vivo**
 
 - **FR-022**: El sistema DEBE ofrecer estadísticas del evento (entradas emitidas, ingresos, pendientes)
@@ -457,6 +471,7 @@ los tres ingresos aparecen en el tablero.
 - **Ingreso (check-in)**: que una entrada fue admitida, cuándo, por quién y si fue en línea o sin
   conexión.
 - **Personal de puerta**: persona designada por el organizador para validar en un evento.
+- **Ajustes de puertas**: por evento, cuánto antes del inicio abren las puertas (por defecto 3 horas).
 - **Lista blanca del evento** (P2): vista mínima de las entradas de un evento para validar sin conexión.
 - **Doble ingreso** (P2): conflicto detectado al sincronizar dos admisiones de la misma entrada.
 
@@ -483,8 +498,9 @@ los tres ingresos aparecen en el tablero.
 
 ## Assumptions
 
-- **Ventana de puertas abiertas:** se puede validar desde 6 horas antes del inicio del evento hasta su
-  fin. Si el evento no tiene fin, hasta 12 horas después del inicio.
+- **Ventana de puertas abiertas:** configurable por evento (FR-021a); 3 horas antes del inicio por
+  defecto, hasta el fin del evento o 12 horas después del inicio si no tiene fin. Vive en
+  `checkin-service` junto al personal de puerta, para no cambiar el contrato del evento de la Ola 1.
 - **Límite de cambios de teléfono:** 3 por entrada y evento.
 - **Plazo de borrado del escáner (P2):** 24 horas después del fin del evento.
 - **Tolerancia de reloj:** ±1 ventana de 15 segundos, como en la decisión del lead; puede ajustarse en
