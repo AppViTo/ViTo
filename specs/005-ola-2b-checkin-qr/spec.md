@@ -81,6 +81,8 @@ coordinada entre escáneres en tiempo real; mostrar el QR en la web; check-in po
   organizador en cada evento, con 3 horas antes del inicio por defecto (Alex, opción D).
 - Q: ¿Cuántas veces puede un invitado mover su entrada a otro teléfono en un mismo evento? → A: 3
   veces (Alex, opción B).
+- Q: ¿La lista blanca del modo sin conexión trae el nombre de cada invitado? → A: sí, el nombre
+  visible completo, para mostrar "Bienvenido" con el nombre sin red (Alex, opción A).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -300,7 +302,8 @@ los tres ingresos aparecen en el tablero.
 1. **Given** el escáner con conexión antes de abrir puertas, **When** prepara el modo sin conexión,
    **Then** descarga la lista blanca del evento y muestra cuándo la actualizó por última vez.
 2. **Given** el escáner sin conexión, **When** lee un código vigente con firma válida de una entrada
-   activa en la lista, **Then** muestra "Bienvenido (sin conexión)" y guarda el ingreso en el teléfono.
+   activa en la lista, **Then** muestra "Bienvenido" con el nombre visible del invitado y la marca "sin conexión", y guarda
+   el ingreso en el teléfono.
 3. **Given** el escáner sin conexión, **When** lee la misma entrada otra vez, **Then** la rechaza
    porque ya la registró ese teléfono.
 4. **Given** una entrada anulada en la lista, **When** se lee sin conexión, **Then** se rechaza.
@@ -431,8 +434,10 @@ los tres ingresos aparecen en el tablero.
 **Modo sin conexión (P2)**
 
 - **FR-024**: El organizador y el personal de puerta DEBEN poder descargar la lista blanca del evento:
-  identificador de cada entrada, su llave pública vigente y su estado, más lo mínimo para mostrar el
-  nombre al admitir. Se actualiza por incrementos.
+  identificador de cada entrada, su llave pública vigente, su estado y el nombre visible completo del
+  invitado, para mostrarlo al admitir sin red. Nunca correo, teléfono ni ubicación. Se actualiza por
+  incrementos. Como el teléfono del escáner guarda la lista de asistentes, la app la mantiene en el
+  almacenamiento seguro del teléfono y la borra en el plazo de FR-027.
 - **FR-025**: Sin conexión, el escáner DEBE validar con las mismas reglas de FR-012 contra la lista
   blanca y su propio reloj, registrar cada ingreso en el teléfono y rechazar una entrada que ese mismo
   teléfono ya admitió.
@@ -474,7 +479,8 @@ los tres ingresos aparecen en el tablero.
   conexión.
 - **Personal de puerta**: persona designada por el organizador para validar en un evento.
 - **Ajustes de puertas**: por evento, cuánto antes del inicio abren las puertas (por defecto 3 horas).
-- **Lista blanca del evento** (P2): vista mínima de las entradas de un evento para validar sin conexión.
+- **Lista blanca del evento** (P2): las entradas de un evento con su llave pública, estado y nombre
+  visible, para validar sin conexión. Se guarda cifrada en el escáner y se borra tras el evento.
 - **Doble ingreso** (P2): conflicto detectado al sincronizar dos admisiones de la misma entrada.
 
 ## Success Criteria *(mandatory)*
