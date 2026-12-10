@@ -14,7 +14,7 @@ y las listas son array plano (ADR-002). Prefijo común: `/api/v1/checkin/events/
 |---|-------------|----------------------------------|-------|-------|---------|
 | 1 | `issueTicket` | `POST /ticket` | Invitado aceptado | `201` `Ticket` (`200` si ya existía, misma entrada) | 400, 401, 403 (no aceptado), 404, 429 |
 | 2 | `getMyTicket` | `GET /ticket` | Invitado | `200` `Ticket` | 401, 404 (sin entrada) |
-| 3 | `rebindTicket` | `PUT /ticket/key` | Invitado | `200` `Ticket` | 400, 401 (contraseña incorrecta), 403 (límite de 3), 409 (ya usada), 429 |
+| 3 | `rebindTicket` | `PUT /ticket/key` | Invitado | `200` `Ticket` | 400, 401 (`REAUTH_REQUIRED`: la sesión tiene más de 5 min), 403 (límite de 3), 409 (ya usada), 429 |
 | 4 | `validateCheckIn` | `POST /validations` | Organizador o personal | `200` `ValidationResult` | 400, 401, 403, 404, 429 |
 | 5 | `addGateStaff` | `PUT /staff/{userId}` | Organizador | `204` (idempotente) | 401, 403, 404, 409 (más de 20) |
 | 6 | `removeGateStaff` | `DELETE /staff/{userId}` | Organizador | `204` (idempotente) | 401, 403, 404 |
@@ -38,7 +38,7 @@ y las listas son array plano (ADR-002). Prefijo común: `/api/v1/checkin/events/
 
 ```yaml
 IssueTicketRequest:   { publicKey: string (base64url, P-256 sin comprimir), keyAlgorithm: [ES256], hardwareBacked: boolean }
-RebindTicketRequest:  { publicKey, keyAlgorithm, hardwareBacked, password: string }
+RebindTicketRequest:  { publicKey, keyAlgorithm, hardwareBacked }   # exige un access token emitido hace menos de 5 min (R17)
 Ticket:
   ticketId, eventId, status: [ACTIVE, USED, REVOKED], keyVersion: integer, hardwareBacked: boolean,
   moves: integer (0-3), checkedInAt: date-time|null, serverTime: date-time, windowSeconds: 15,

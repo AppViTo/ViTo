@@ -194,3 +194,15 @@ Fase 0 de [plan.md](./plan.md). Cada punto resuelve una incógnita técnica de l
   (cuerpo inválido) y `429`.
 - **Alternativas:** un `4xx` por cada rechazo (mezcla "la entrada no sirve" con "la petición está mal"
   y complica las métricas de error del gateway).
+
+## R17. Reautenticación para mover la entrada (FR-019a)
+
+- **Decisión:** la app pide la contraseña con el login normal (`loginUser`) y usa el access token nuevo
+  para `rebindTicket`. `checkin-service` exige que el token se haya emitido hace menos de 5 minutos
+  (claim `iat`); si no, responde `401 REAUTH_REQUIRED`. La contraseña nunca llega a `checkin-service`.
+- **Por qué:** la contraseña solo la conoce su dueño, `auth-service` (ADR-004); no hace falta una
+  operación nueva y el login ya tiene límite de intentos.
+- **Alternativas:** mandar la contraseña en el cuerpo de `rebindTicket` (expone la contraseña a otro
+  servicio); una operación interna de verificación de contraseña en `auth-service` (más superficie sin
+  ganancia).
+
