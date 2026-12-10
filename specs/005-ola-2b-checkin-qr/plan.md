@@ -75,6 +75,10 @@ puertas, tablero, ingreso manual).
 **Resultado del gate:** pasa con desviaciones justificadas en *Complexity Tracking* y dos condiciones
 previas al contrato: la enmienda de la constitución (R14) y T-B36 mergeada.
 
+**Decisiones aprobadas (2026-12-10, Alex; Bernardo las ratifica en D-08):** T-B36 es requisito previo de
+la ola (R6); se agrega un proveedor SMTP en `auth-service` (R7); la enmienda de la constitución va en un
+PR aparte antes del contrato (R14).
+
 **Re-check tras la fase 1 (2026-12-10):** el diseño agrega dos dependencias de infraestructura que el
 Principio X debe aceptar: el proveedor SMTP (R7) y el canal nativo de llaves (R2). Las dos están
 justificadas abajo. No hay otras desviaciones nuevas.
@@ -152,6 +156,6 @@ mock WS) → integración, quickstart y k6. La P1 (US1–US7) puede salir en un 
 |-----------|------------|-------------------------------------|
 | III: ES256 en lugar de RSA para los QR | Con llaves por dispositivo y QR de 15 s, la firma de 64 bytes deja un QR legible de pantalla a cámara; RSA lo hace denso y lento | Mantener RSA empeora la lectura en la puerta (SC-003). Se resuelve con la enmienda R14, no con una excepción permanente |
 | V: `USER_CHECKED_IN` de `checkin-service` sin outbox ni sobre | No tiene consumidor todavía (el mosaico quedó fuera de la ola) | Hacer el outbox de `checkin-service` aquí suma trabajo sin consumidor; va con el primer consumidor, igual que en la Ola 2a |
-| X: proveedor SMTP nuevo en `auth-service` | FR-019a (aviso al dueño al mover la entrada); también lo necesita la recuperación de contraseña | Sin correo, el dueño solo se entera cuando abre el teléfono viejo. Alternativa registrada: posponer el correo (decisión de los leads, R7) |
+| X: proveedor SMTP nuevo en `auth-service` | FR-019a (aviso al dueño al mover la entrada); también lo necesita la recuperación de contraseña | Sin correo, el dueño solo se entera cuando abre el teléfono viejo. Posponer el correo se descartó (R7, aprobada el 2026-12-10) |
 | X: canal de plataforma nativo (Kotlin y Swift) | La llave privada no debe salir del hardware (FR-003) y ningún paquete revisado firma con una llave no exportable | Firmar en Dart exige la privada en memoria (R2) |
 | I y IV: sin `schemathesis` ni JaCoCo en CI | Transversales a todos los servicios (O-19), igual que en las olas 1 y 2a | Montarlos solo para esta ola deja la regla a medias |

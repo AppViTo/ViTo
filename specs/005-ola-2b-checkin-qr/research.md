@@ -2,7 +2,7 @@
 
 Fase 0 de [plan.md](./plan.md). Cada punto resuelve una incógnita técnica de la
 [spec](./spec.md) con el formato Decisión / Por qué / Alternativas. Los puntos marcados
-**(decisión de los leads)** necesitan aprobación antes de `/speckit-tasks`.
+**(aprobada por Alex el 2026-12-10; Bernardo la ratifica en D-08)** necesitan aprobación antes de `/speckit-tasks`.
 
 ## R1. Formato del código QR y firma
 
@@ -72,9 +72,9 @@ Fase 0 de [plan.md](./plan.md). Cada punto resuelve una incógnita técnica de l
 - **Alternativas:** Redis como fuente del estado (rápido, pero duplica la verdad y complica la
   recuperación); verificar la firma solo en el escáner (descartado en la aclaración 1).
 
-## R6. Cómo se entera `checkin-service` de RSVP, cancelación y fechas (FR-017) — **(decisión de los leads)**
+## R6. Cómo se entera `checkin-service` de RSVP, cancelación y fechas (FR-017) — **(aprobada por Alex el 2026-12-10; Bernardo la ratifica en D-08)**
 
-- **Decisión propuesta:**
+- **Decisión:**
   1. **Al emitir la entrada** (una vez por invitado), `checkin-service` llama a
      `GET /internal/v1/events/{eventId}/my-access` reenviando el Bearer del invitado (T-B33). Se
      amplía la respuesta con `status`, `startDate` y `endDate`. Ahí se comprueba el RSVP `ACCEPTED`
@@ -93,10 +93,10 @@ Fase 0 de [plan.md](./plan.md). Cada punto resuelve una incógnita técnica de l
 - **Si T-B36 se atrasa:** la ola puede salir con la emisión y la validación, pero sin la anulación
   automática (FR-017 y SC-006 quedan pendientes). No se recomienda abrir puertas a un evento real así.
 
-## R7. Correo al mover la entrada (FR-019a) — **(decisión de los leads)**
+## R7. Correo al mover la entrada (FR-019a) — **(aprobada por Alex el 2026-12-10; Bernardo la ratifica en D-08)**
 
 - **Hallazgo:** ningún servicio envía correos hoy (no hay `spring-boot-starter-mail` ni proveedor).
-- **Decisión propuesta:** el dueño del correo es `auth-service` (ADR-004), así que el envío vive ahí:
+- **Decisión:** el dueño del correo es `auth-service` (ADR-004), así que el envío vive ahí:
   un puerto `MailSender` con un adaptador SMTP y una operación interna
   `POST /internal/v1/users/{userId}/notifications/ticket-moved` que llama `checkin-service`. El proveedor
   SMTP (con plan gratis para el volumen de Tracción) se elige en una tarea de infraestructura con su
@@ -168,9 +168,9 @@ Fase 0 de [plan.md](./plan.md). Cada punto resuelve una incógnita técnica de l
   al abrirse si el plazo ya pasó (no depende de la red).
 - **Alternativas:** borrar a mano (se olvida); un trabajo nocturno sin TTL (más código).
 
-## R14. Enmienda a la constitución (FR-004) — **(decisión de los leads)**
+## R14. Enmienda a la constitución (FR-004) — **(aprobada por Alex el 2026-12-10; Bernardo la ratifica en D-08)**
 
-- **Decisión propuesta:** Principio III pasa de "Los tokens QR DEBEN usar un par de claves distinto
+- **Decisión:** Principio III pasa de "Los tokens QR DEBEN usar un par de claves distinto
   (RSA) del de sesión" a "Los códigos QR DEBEN firmarse con un par de claves asimétricas distinto del de
   sesión (RSA o ECDSA P-256)". Versión 1.4.0 → 1.5.0 (MINOR: amplía una regla sin quitar garantías). Va en
   su propio PR antes del contrato de la ola, con aprobación de los dos leads (Governance).
