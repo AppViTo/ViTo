@@ -107,6 +107,15 @@ coordinada entre escáneres en tiempo real; mostrar el QR en la web; check-in po
   solo los totales, sin nombres. Las llaves públicas se borran al terminar el evento (Alex).
 - Q: ¿Entran acompañantes sin cuenta (niños, adultos mayores, "+1")? → A: no en esta ola; cada asistente
   necesita su cuenta y el caso sin celular lo cubre el ingreso manual (Alex).
+- Q: ¿El escáner muestra la foto del invitado al admitir? → A: sí, el nombre y la foto de perfil si tiene
+  una, para que el personal compare con quien presenta el QR (Alex).
+- Q: ¿Qué pasa con los teléfonos sin almacenamiento seguro por hardware? → A: se permiten con la llave
+  protegida por software, y el escáner los marca como "dispositivo sin protección" para pedir documento
+  (Alex).
+- Q: ¿Se verifica la integridad del dispositivo (root, jailbreak)? → A: no en esta ola; queda como riesgo
+  aceptado (Alex).
+- Q: ¿Se avisa al dueño cuando su entrada se mueve de teléfono? → A: sí, también por correo, además del
+  aviso en el teléfono anterior; el plan verifica cómo envía correos el backend (Alex).
 - Q: ¿Cómo se confirma la identidad en un ingreso manual? → A: por nombre y una segunda validación con un
   dato registrado en la app. Hoy la app solo registra el correo (no pide teléfono), así que se usa el
   correo; el teléfono se suma cuando la app lo registre (Alex).
@@ -198,7 +207,8 @@ nombre; escanea el mismo QR otra vez y ve "Esta entrada ya se usó" con la hora 
 **Acceptance Scenarios**:
 
 1. **Given** una entrada activa y un código vigente, **When** el escáner lo lee, **Then** muestra
-   "Bienvenido" con el nombre visible del invitado y la entrada queda marcada como usada.
+   "Bienvenido" con el nombre visible y la foto de perfil del invitado (si tiene), y la entrada queda
+   marcada como usada.
 2. **Given** una entrada ya usada, **When** se escanea otra vez (el mismo código u otro posterior),
    **Then** el escáner muestra "Esta entrada ya se usó" y la hora del primer ingreso.
 3. **Given** un código de hace más de una ventana de 15 segundos (por ejemplo, una captura),
@@ -433,6 +443,9 @@ los tres ingresos aparecen en el tablero.
 - **FR-003**: Al obtener la entrada, el teléfono DEBE generar un par de llaves asimétricas propio de
   esa entrada; la llave privada NUNCA sale del teléfono ni se envía al servidor. El servidor guarda solo
   la llave pública junto con el identificador de la entrada, el evento y los metadatos de la localidad.
+- **FR-003a**: Si el teléfono no tiene almacenamiento seguro por hardware, la entrada DEBE emitirse igual con
+  la llave protegida por software, y la entrada queda marcada como "dispositivo sin protección". Al
+  admitirla, el escáner lo muestra para que el personal pida un documento.
 - **FR-004**: La firma de los códigos DEBE usar un par de llaves distinto del de las sesiones
   (Principio III). El algoritmo elegido es ES256; su adopción requiere enmendar la constitución, que
   hoy exige RSA para los QR.
@@ -480,7 +493,8 @@ los tres ingresos aparecen en el tablero.
   a `auth-service` para comprobar el correo, que es su dueño (ADR-004).
 - **FR-015**: La respuesta de validación DEBE indicar el resultado (admitido, ya usada, vencido, no
   válido, anulada, otro evento, puertas cerradas, evento cancelado) y, si se admite, el nombre visible
-  del invitado o, si no tiene, su nombre de usuario. Nunca correo, teléfono ni ubicación.
+  del invitado o, si no tiene, su nombre de usuario, y su foto de perfil si tiene una, para que el
+  personal compare con quien presenta el QR. Nunca correo, teléfono ni ubicación.
 
 **Anulación y cambio de teléfono**
 
@@ -500,8 +514,8 @@ los tres ingresos aparecen en el tablero.
   cuarto intento se rechaza con el motivo. Una entrada ya usada no se puede mover.
 - **FR-019a**: Mover la entrada DEBE pedir que la persona confirme su contraseña en el teléfono nuevo, aunque
   ya tenga la sesión abierta: así una sesión robada no basta para quitarle la entrada a su dueño. Cada
-  movimiento queda registrado (cuándo y desde qué tipo de dispositivo) y el teléfono anterior, al
-  conectarse, muestra "Tu entrada se movió a otro teléfono".
+  movimiento queda registrado (cuándo y desde qué tipo de dispositivo); el dueño recibe un correo en ese
+  momento y el teléfono anterior, al conectarse, muestra "Tu entrada se movió a otro teléfono".
 
 **Personal de puerta**
 
@@ -579,7 +593,9 @@ los tres ingresos aparecen en el tablero.
 
 - **FR-024**: El organizador y el personal de puerta DEBEN poder descargar la lista blanca del evento:
   identificador de cada entrada, su llave pública vigente, su estado y el nombre visible completo del
-  invitado (o su nombre de usuario, si no tiene), para mostrarlo al admitir sin red. Nunca correo, teléfono ni ubicación. Se actualiza por
+  invitado (o su nombre de usuario, si no tiene) y la marca de "dispositivo sin protección", para
+  mostrarlos al admitir sin red. La foto de perfil no viaja en la lista: sin red se muestra solo si el
+  escáner la tiene en caché. Nunca correo, teléfono ni ubicación. Se actualiza por
   incrementos. Como el teléfono del escáner guarda la lista de asistentes, la app la mantiene en el
   almacenamiento seguro del teléfono, la borra según FR-027 y no la muestra como lista: un nombre solo
   aparece al admitir esa entrada, así el personal sigue sin ver la lista completa de invitados (FR-021).
@@ -634,7 +650,8 @@ los tres ingresos aparecen en el tablero.
 ### Key Entities
 
 - **Entrada (ticket)**: dueño `checkin-service`. Una por persona y evento. Identificador, evento, persona,
-  llave pública vigente, estado (activa, usada, anulada), cuántas veces se movió de teléfono, fecha de
+  llave pública vigente, si el teléfono tiene almacenamiento seguro por hardware, estado (activa, usada,
+  anulada), cuántas veces se movió de teléfono, fecha de
   emisión, y fecha del ingreso y quién lo registró. Sin geolocalización.
 - **Llave del teléfono**: par de llaves de una entrada. La privada vive solo en el teléfono; la pública,
   en la entrada. Moverse de teléfono reemplaza la pública y anula la anterior.
@@ -706,5 +723,11 @@ los tres ingresos aparecen en el tablero.
   e infraestructura (T-I: rutas del gateway, llaves, índices, escenario k6) para la sesión de Bernardo.
 - **Dependencias:** T-C05 (canal `/ws/checkin`, ✅ #336); RSVP de la Ola 1 (spec 003); búsqueda de usuarios
   de la Ola 2a (spec 004) para designar personal; T-B36 si el aviso entre servicios usa eventos.
+- **Riesgos aceptados:** (1) alguien filma la pantalla con otro celular y pasa el QR en vivo a otra
+  persona dentro de la ventana de 15 s: entra quien no era, pero una sola vez; lo mitigan la foto al
+  admitir y el ingreso único. (2) Un teléfono con root o jailbreak puede saltarse el bloqueo de capturas o
+  usar la llave fuera de la app; no se verifica la integridad del dispositivo en esta ola (Play Integrity,
+  App Attest). (3) Dos escáneres sin conexión pueden admitir la misma entrada (FR-026).
+- **Correo de aviso (FR-019a):** depende de que el backend pueda enviar correos; el plan lo verifica.
 - **Descartado:** firmar con un secreto compartido (HMAC) descargado al teléfono, porque el modo sin
   conexión exigiría repartir todos los secretos a los escáneres; QR estático; mostrar el QR en la web.
