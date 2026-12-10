@@ -40,7 +40,5 @@
 - Sin marcadores [NEEDS CLARIFICATION]: los valores sin decidir tienen un valor por defecto en
   Assumptions (ventana de puertas, límite de cambios de teléfono, plazo de borrado, dueño del personal
   de puerta) y se revisan en `/speckit-clarify`.
-- Punto a revisar en `/speckit-clarify`: FR-012 hace que, en línea, el servidor verifique la firma en
-  la misma operación que marca el uso (un solo viaje). La descripción original pedía verificar la firma
-  en el escáner antes de consultar; eso exige que el escáner tenga las llaves públicas, que es la lista
-  blanca del modo P2.
+- Resuelto en `/speckit-clarify` (2026-12-10): en línea la firma se verifica en el escáner, si tiene la
+  lista blanca, y siempre de nuevo en el servidor al marcar el uso (FR-012a).

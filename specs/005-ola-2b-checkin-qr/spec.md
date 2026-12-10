@@ -73,6 +73,9 @@ coordinada entre escáneres en tiempo real; mostrar el QR en la web; check-in po
   evento; la llave anterior queda anulada (Alex, decisión C).
 - Q: ¿Una ola o dos? → A: una spec con dos prioridades: P1 en línea, P2 sin conexión (Alex,
   decisión D).
+- Q: En el modo en línea, ¿quién verifica la firma del QR? → A: los dos. Si el escáner tiene la lista
+  blanca, verifica la firma en el teléfono y rechaza al instante; el servidor siempre la verifica de
+  nuevo al marcar "Usado". Sin lista, el escáner solo revisa formato y hora (Alex, opción C).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -367,6 +370,13 @@ los tres ingresos aparecen en el tablero.
   ventana de tiempo esté dentro de la tolerancia de ±1 ventana (±15 s) respecto a la hora del servidor,
   que la firma corresponda a la llave pública vigente de esa entrada, que la entrada sea del evento,
   que esté activa y que las puertas estén abiertas.
+- **FR-012a**: En línea, la verificación es doble. El escáner revisa siempre el formato y la ventana de
+  tiempo en el teléfono; si tiene la lista blanca del evento (FR-024), verifica además la firma y el
+  estado conocido, y rechaza sin consultar al servidor un código vencido, mal firmado o de una entrada
+  que figura anulada. Todo código que pasa esa revisión se envía al servidor, que verifica la firma de
+  nuevo con la llave vigente y marca "Usado" en una sola operación (FR-013). Un rechazo del servidor
+  prevalece sobre la revisión del teléfono. Sin lista, el escáner solo revisa formato y hora y el
+  servidor hace el resto, con el mismo resultado.
 - **FR-013**: Marcar la entrada como usada DEBE ser atómico: ante dos validaciones simultáneas de la
   misma entrada, exactamente una la marca y la otra recibe "ya se usó" con la hora del primer ingreso
   (Principio VII).
@@ -459,7 +469,8 @@ los tres ingresos aparecen en el tablero.
   15 segundos el 100 % de las veces.
 - **SC-003**: En la puerta, del escaneo al resultado en pantalla pasan menos de 1 segundo en el 95 % de
   los casos en línea; el servidor responde en menos de 200 ms p99 (Principio VII), medido con un
-  escenario de carga con 150 asistentes y 4 puertas.
+  escenario de carga con 150 asistentes y 4 puertas. Con la lista blanca descargada, un código vencido
+  o mal firmado se rechaza en menos de 300 ms, sin usar la red.
 - **SC-004**: El 100 % de los códigos de más de 30 segundos de antigüedad (capturas) se rechaza.
 - **SC-005**: En 1 000 intentos de doble ingreso simultáneo en línea, ninguna entrada se admite dos veces.
 - **SC-006**: Una entrada anulada por "No voy" se rechaza en todas las puertas en línea en menos de 1
