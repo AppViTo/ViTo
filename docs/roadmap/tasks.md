@@ -85,7 +85,7 @@ va primero y solo se mergea con D-08 de la Ola 1 aprobada por los dos leads (T00
 | T-B34 | `event-service` de la Ola 1 | Sesión de Bernardo | ✅ Todas sus historias: US3, US1, US2, US5 (#258–#265) y US4 y US6 (#273). |
 | T-B35 | `auth-service` y gateway de la Ola 1 | Sesión de Bernardo | ✅ HECHA (#262). |
 | T-I28 | `INVITE_LINK_BASE_URL` y carga de la Ola 1 | Sesión de Bernardo | T004 en #248; T005 ✅ (2026-11-01); T061 escrito; falta el p95 del RSVP (T-B37). |
-| T-B36 | Outbox y AsyncAPI de los eventos de `event-service` | Sesión de Bernardo | Bloqueada por T-C05. |
+| T-B36 | Outbox y AsyncAPI de los eventos de `event-service` | Sesión de Bernardo | 🟢 READY: T-C05 ✅ #336. Es requisito previo del consumidor de la Ola 2b (T028 de la spec 005). |
 
 ### Asignación del 2026-11-04 (agente frontend) — 🔥 prioridad alta, release del viernes 2026-11-06
 
@@ -147,6 +147,21 @@ Ola 2a aprobada por los dos leads (T001 de la spec, con el PR de la spec).
 | T-B38 | `auth-service` y gateway: búsqueda y datos por lotes | Sesión de Bernardo | T-C11 ✅ #320. Código ✅: `getUsersByIds` (#323) y búsqueda, gateway y retiro de `/social/search` (#337, T021–T033). Quickstart §2.1–2.8 de API ✅ (2026-11-24); falta §2.9 con la app. |
 | T-B39 | `social-service`: grafo social | Sesión de Bernardo | T003 ✅ #284; T013–T015 y T020 ✅ #286; T-C11 ✅ #320. Base T016–T019 y US2 ✅ #338; US3 perfil, US4 listas, T055 y T058 ✅ #340. Quickstart de API (§3–§5, §7) ✅ (2026-11-24); falta la parte de la app de T059. |
 | T-I30 | `AUTH_SERVICE_URI`, carga y tablero de la Ola 2a | Sesión de Bernardo | T004 ✅ #284; T056–T057 ✅ #342 (en local, corrección verde). Falta desplegar `config.alloy`, reimportar `vito-api-red.json` en Grafana Cloud y medir el p95 de perfil y listas en un entorno representativo. |
+
+### Asignación del 2026-12-11 (Ola 2b)
+
+Reparto de las tareas de la Ola 2b ([`specs/005-ola-2b-checkin-qr`](../../specs/005-ola-2b-checkin-qr/tasks.md)): check-in con QR
+dinámico. Cada bloque es un PR a `develop`, sin apilar; primero la enmienda de la constitución
+(T002 de la spec) y el contrato. Nada se mergea antes de cortar el release 0.3.0.
+
+| ID | Tarea | Asignada a | Qué puede avanzar hoy |
+|----|-------|------------|------------------------|
+| T-C12 | Contrato de la Ola 2b (🟡 RFC) | Agente frontend (Alex) | T004, T008–T017 y T084 de la spec. Requiere D-08 (T001, con el PR de la spec) y la enmienda de la constitución (T002). La rama `contract/ola-2b` se abre después del release 0.3.0. |
+| T-F14 | App de la Ola 2b | Agente frontend (Alex) | Nada hasta el merge de T-C12; después avanza contra el mock de Prism y el mock WS. |
+| T-B41 | `checkin-service` de la Ola 2b | Sesión de Bernardo | T005 se puede preparar; el resto espera T-C12, y el consumidor (T028) además T-B36. |
+| T-B42 | `auth-service`: comprobación de correo y avisos por correo | Sesión de Bernardo | Espera T-C12 y el proveedor SMTP (T007). |
+| T-B43 | `event-service`: `my-access` ampliado y retiro de rutas de check-in | Sesión de Bernardo | Espera T-C12. |
+| T-I31 | SMTP, variables, gateway, carga y tablero de la Ola 2b | Sesión de Bernardo | T007 (elegir proveedor SMTP) puede avanzar ya; el resto espera T-C12. |
 
 ---
 
@@ -230,7 +245,7 @@ Ola 2a aprobada por los dos leads (T001 de la spec, con el PR de la spec).
 | T-F12 | App de la Ola 1: RSVP, enlace de invitación, editar y cancelar evento, asistentes | F | P0 | 🔵 EN CURSO (PR 1 `frontend/t-f12-rsvp`: modelos y RSVP; PR 2 `frontend/t-f12-invite-links`: enlaces e invitaciones en el home; PR 3 `frontend/t-f12-edit-event`: editar; PR 4 `frontend/t-f12-organizer`: invitaciones, cancelar y asistentes; PR 5 `frontend/t-f12-auto-login`: auto-login; falta el quickstart, T064) | — |
 | T-B34 | `event-service` de la Ola 1: cupo atómico, RSVP, enlaces, editar, cancelar | B | P0 | ✅ HECHA (#258, #259, #261, #264, #265 y #273) | — |
 | T-B35 | `auth-service` y gateway de la Ola 1: claim `name`, `X-User-Name`, ruta pública exacta | B | P0 | ✅ HECHA (#262) | — |
-| T-B36 | Outbox, sobre versionado y AsyncAPI de los eventos Kafka de `event-service` | B | P1 | 🔴 BLOQUEADA por T-C05 | — |
+| T-B36 | Outbox, sobre versionado y AsyncAPI de los eventos Kafka de `event-service` (requisito de la Ola 2b) | B | P1 | 🟢 READY (T-C05 ✅ #336) | — |
 | T-B37 | Concurrencia del gateway y latencia del RSVP (hallazgos de k6) | B | P1 | 🔵 EN CURSO (punto 1 ✅ #281; punto 4 en #304, falta repetir k6; faltan los puntos 2 y 3) | — |
 | T-I28 | `INVITE_LINK_BASE_URL` por entorno y escenarios k6 de la Ola 1 | I | P1 | 🔵 EN CURSO | — |
 | T-C11 | Contrato de la Ola 2a: grafo social y búsqueda de usuarios (spec 004) | C | P0 | ✅ HECHA (#320, 2026-11-20; RFC #321) | — |
@@ -239,12 +254,18 @@ Ola 2a aprobada por los dos leads (T001 de la spec, con el PR de la spec).
 | T-B39 | `social-service` de la Ola 2a: follow idempotente, perfil, seguidores y seguidos | B | P1 | 🔵 EN CURSO (código ✅: T003 #284, T013–T015 y T020 #286, base y US2 #338, US3–US4 #340; quickstart de API ✅; falta la parte de la app de T059) | — |
 | T-I30 | `AUTH_SERVICE_URI`, escenarios k6 y tablero de la Ola 2a | I | P1 | 🔵 EN CURSO (T004 ✅ #284; T056–T057 ✅ #342; falta desplegar `config.alloy`, reimportar el tablero y el p95 en un entorno representativo) | — |
 | T-B40 | `chat-service` y `media-service` fuera de `vito_db` (deuda de T-I19) | B/I | P2 | 🔵 EN CURSO (#309 ✅; falta desplegar en el mismo release que T-I19) | — |
+| T-C12 | Contrato de la Ola 2b: check-in con QR dinámico (spec 005) | C | P0 | 🟡 RFC (requiere D-08 y la enmienda de la constitución; tras el release 0.3.0) | — |
+| T-F14 | App de la Ola 2b: entrada con QR dinámico, escáner, personal y ajustes de puertas | F | P0 | 🔴 BLOQUEADA por T-C12 | — |
+| T-B41 | `checkin-service` de la Ola 2b: emisión, validación atómica, puertas y modo sin conexión | B | P0 | 🔴 BLOQUEADA por T-C12 y T-B36 | — |
+| T-B42 | `auth-service` de la Ola 2b: `email-match` y avisos por correo (SMTP) | B | P1 | 🔴 BLOQUEADA por T-C12 | — |
+| T-B43 | `event-service` de la Ola 2b: `my-access` ampliado y retiro de rutas de check-in | B | P1 | 🔴 BLOQUEADA por T-C12 | — |
+| T-I31 | SMTP, variables, gateway, k6 y tablero de la Ola 2b | I | P1 | 🔴 BLOQUEADA por T-C12 (T007, elegir el SMTP, puede avanzar) | — |
 
 **Bloquean el primer release** (triage de seguridad, [T051](../../backend/SECURITY_CHECKLIST.md)): T-B17, T-B19, T-I17, T-I18 y
 T-I11 para la web (lleva la CSP que antes era de T-I18), más T048–T050 de [`specs/001-cd-produccion`](../../specs/001-cd-produccion/tasks.md) (Trivy,
 gitleaks, Dependabot). Las de P1 del triage bloquean la apertura a usuarios reales.
 
-Bloqueadas (no tomar): T-C07 olas 2b y 4–6 (VITO-16), T-B06 (VITO-31), T-B13 (VITO-38), T-B30.
+Bloqueadas (no tomar): T-C07 olas 4–6 (VITO-16; la 2b pasa a T-C12), T-B06 (VITO-31), T-B13 (VITO-38), T-B30.
 Desbloqueadas el 2026-10-24: T-C07 Ola 3 (D-08), T-B07 y T-F08 (T-C06 hecha en #147), y T-I11
 (Pages, dominio, secretos y variables listos en T-I06).
 Reemplazadas por ADR-011: T-I04 (→ T-I08) y T-I05 (Kubernetes → Fase Crecimiento). T-B10 quedó
