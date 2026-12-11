@@ -29,19 +29,20 @@ teléfono ni ubicación en logs, respuestas ni fixtures).
 
 | # | Paso | Esperado | Cubre |
 |---|------|----------|-------|
-| 3.1 | Org crea un evento que empieza en 2 h, invita a Ana e Iván; Ana acepta | En menos de 5 s Ana ve "Tu entrada" | US1, SC-001 |
+| 3.1 | Org crea un evento que empieza en 2 h, invita a Ana e Iván; Ana acepta. Cronometrar del toque en "Voy" a la entrada en pantalla, 5 veces | Las 5 medidas bajo 5 s | US1, SC-001 |
 | 3.2 | Iván responde "Tal vez" | No hay entrada; `issueTicket` da `403` | US1 esc. 3 |
 | 3.3 | Ana pone el teléfono en modo avión y abre su entrada | QR que cambia cada 15 s, brillo al máximo | US2, SC-002, FR-009a |
 | 3.4 | Ana intenta una captura (Android) | El sistema la bloquea; en iOS, aviso | US2 esc. 4–5 |
 | 3.5 | Org designa a Puerta y fija apertura de 3 h y cierre "al confirmar" | Puerta ve "Escanear entradas" | US5 |
 | 3.6 | Puerta escanea a Ana | "Bienvenido" con nombre y foto; tablero +1 en menos de 3 s | US3, US7 |
 | 3.7 | Puerta escanea a Ana otra vez y una captura de 1 minuto | "Ya se usó" con la hora; "Código vencido" | US3 esc. 2–3, SC-004 |
-| 3.8 | Iván acepta, recibe entrada y luego cambia a "No voy" | Su QR se rechaza como anulada en menos de 1 min | US4, SC-006 |
-| 3.9 | Ana (antes de entrar, en otro evento de prueba) mueve la entrada al otro teléfono | Pide contraseña; llega el correo; el QR viejo da "anulada" | US6, FR-019a |
+| 3.8 | Iván acepta, recibe entrada y luego cambia a "No voy". Con 2 escáneres en línea, cronometrar del toque en "No voy" al primer rechazo en cada uno | Los 2 rechazan como anulada en menos de 1 min | US4, SC-006 |
+| 3.9 | Ana (antes de entrar, en otro evento de prueba) mueve la entrada al otro teléfono | Si su último inicio de sesión tiene más de 5 min, pide entrar de nuevo; llega el correo; el QR viejo da "anulada" | US6, FR-019a |
 | 3.10 | Un invitado sin teléfono: Puerta busca 3 letras, escribe un correo errado 3 veces | Sin revelar el correo; luego solo Org puede | US3 esc. 10–11, FR-021h |
 | 3.11 | Llega la hora de cierre; Puerta confirma | Ese escáner deja de validar; Org lo ve | US5 esc. 6–7 |
 | 3.12 | Org cambia a "cierre automático" con otro evento | Todos cierran a la hora | US5 esc. 7a |
 | 3.13 | Org finaliza el evento | Confirmación explícita; la entrada de Ana desaparece con "Asististe" | FR-021e, FR-018a |
+| 3.14 | Simulacro de puerta: 20 ingresos seguidos con 2 escáneres; cronometrar del QR frente a la cámara a "Bienvenido" y el paso al siguiente | Media por persona bajo 8 s, que proyecta 150 invitados por 2 escáneres en menos de 10 min | SC-009 |
 
 ## 4. Modo sin conexión (P2)
 

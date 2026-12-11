@@ -85,6 +85,9 @@ Fase 0 de [plan.md](./plan.md). Cada punto resuelve una incógnita técnica de l
      `EVENT_UPDATED` no trae las fechas: al recibirlo, se piden una vez a `my-access`.
   3. Con un evento `RSVP_CHANGED` a algo distinto de `ACCEPTED`, la entrada pasa a anulada y se avisa
      por el canal en vivo (R10). Cumple SC-006 (menos de 1 minuto) con la latencia normal de Kafka.
+  4. El consumidor cumple el Principio V: deduplica por el `eventId` del sobre, reintenta de forma
+     acotada (3 intentos con espera creciente) y envía lo que sigue fallando al Dead Letter Topic
+     `event-events.checkin.dlt`.
 - **Por qué:** es el camino del Principio V y no agrega llamadas en la validación (ADR-016).
 - **Alternativas:** que `event-service` llame por HTTP a un `/internal` de `checkin-service` en cada
   cambio (sin outbox se pierde un aviso si falla la llamada; habría que inventar reintentos); que
@@ -137,8 +140,9 @@ Fase 0 de [plan.md](./plan.md). Cada punto resuelve una incógnita técnica de l
   (apertura, hora y política de cierre, duración máxima), `SCANNER_CLOSED` (qué escáner confirmó),
   `GATES_REOPENED`, `EVENT_FINISHED`, `STAFF_REMOVED` (dirigido a esa persona) y `TICKET_REVOKED` (para
   que los escáneres con lista la actualicen sin esperar). El canal solo acepta al organizador y al
-  personal del evento. Con una sola instancia de `checkin-service` en el VPS (ADR-011), el reparto es en
-  memoria; si se escala a varias, se usa Redis Pub/Sub (Principio V).
+  personal del evento. El reparto usa Redis Pub/Sub (canal `checkin:{eventId}`) + WebSocket desde el
+  inicio, como exige el Principio V para el realtime de check-in; Redis ya está en `checkin-service`.
+  Así funciona igual con una o varias instancias.
 - **Alternativas:** que el escáner consulte cada pocos segundos (más carga y más latencia).
 
 ## R11. Identidad del escáner
@@ -205,4 +209,23 @@ Fase 0 de [plan.md](./plan.md). Cada punto resuelve una incógnita técnica de l
 - **Alternativas:** mandar la contraseña en el cuerpo de `rebindTicket` (expone la contraseña a otro
   servicio); una operación interna de verificación de contraseña en `auth-service` (más superficie sin
   ganancia).
+
+## R18. Carga inicial de aceptados y del evento (R9)
+
+- **Decisión:** cuando el organizador abre la gestión de puertas (o se emite la primera entrada), y si no
+  hay copia, `checkin-service` carga el evento con `my-access` y los aceptados con `listEventAttendees`
+  (Ola 1, reenviando el Bearer del organizador), y sus nombres con `getUsersByIds`. Desde ahí, la copia
+  se mantiene con `event-events` (R6). Sin esta carga, quien aceptó antes de que existiera el
+  consumidor no aparecería en el ingreso manual ni en "pendientes".
+- **Alternativas:** reprocesar el tópico desde el principio (el outbox de T-B36 no trae el historial
+  anterior a su despliegue).
+
+## R19. Publicación de ingresos (FR-032)
+
+- **Decisión:** se retira la publicación actual de `checkin-events` (`KafkaCheckInEventPublisher`, sin
+  sobre ni outbox) y `publishCheckIn` de `event-service`. Los ingresos quedan en `check_in_records`.
+  Cuando el mosaico u otro servicio necesite consumirlos, se agrega el outbox con el sobre del Principio V
+  en esa tarea.
+- **Alternativas:** mantener la publicación sin outbox (incumple el Principio V); hacer el outbox ahora
+  (trabajo sin consumidor).
 

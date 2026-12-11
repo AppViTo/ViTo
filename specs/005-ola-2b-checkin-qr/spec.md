@@ -52,6 +52,7 @@ Ola 2b)**:
 **Se retiran** (código sin contrato, ADR-010 y ADR-016): `POST /checkin/ticket` y
 `POST /checkin/validate` con su forma actual (secreto compartido y geolocalización),
 `GET /checkin/ticket/{ticketId}`, `GET /checkin/event/{eventId}/tickets`,
+`GET /checkin/event/{eventId}/recent`, `GET /checkin/event/{eventId}/stats`,
 `DELETE /checkin/ticket/{ticketId}` y, en `event-service`, `POST /events/{id}/check-in` y
 `GET /events/{id}/qr-code`.
 
@@ -425,7 +426,7 @@ los tres ingresos aparecen en el tablero.
 - **El personal de puerta es también invitado:** puede tener su entrada y escanear; no se valida a sí
   mismo de forma distinta.
 - **El organizador es también asistente:** no necesita entrada para su propio evento.
-- **Red lenta en la puerta (modo en línea):** si la respuesta del servidor tarda más que un umbral,
+- **Red lenta en la puerta (modo en línea):** si la respuesta del servidor tarda más de 2 segundos,
   la app ofrece pasar a modo sin conexión si tiene lista blanca reciente (P2).
 - **Muchas entradas:** la lista blanca de un evento grande se descarga completa antes de abrir y se
   actualiza en incrementos, no en cada escaneo.
@@ -638,9 +639,11 @@ los tres ingresos aparecen en el tablero.
   y mover entradas, validar por escáner, buscar e intentar ingresos manuales, y descargar la lista.
 - **FR-031**: Las rutas actuales de check-in y QR que no entran al contrato DEBEN retirarse, incluidas las
   dos de `event-service` (ADR-016).
-- **FR-032**: Cada ingreso DEBE dejar un registro que otros servicios puedan consumir después (por ejemplo,
-  el mosaico). Si exige un evento Kafka, se publica con el sobre versionado y el outbox del Principio V
-  (T-B36), nunca "dispara y olvida".
+- **FR-032**: Cada ingreso DEBE quedar registrado en el servicio de check-in de forma que otro servicio
+  pueda consumirlo después (por ejemplo, el mosaico). En esta ola no se publica ningún evento Kafka de
+  ingresos, porque no hay consumidor: la publicación actual de `checkin-events` (que "dispara y olvida")
+  se retira. Cuando llegue el primer consumidor, se publica con el sobre versionado y el outbox del
+  Principio V.
 
 **App (agente de Alex)**
 
@@ -677,7 +680,7 @@ los tres ingresos aparecen en el tablero.
   15 segundos el 100 % de las veces.
 - **SC-003**: En la puerta, del escaneo al resultado en pantalla pasan menos de 1 segundo en el 95 % de
   los casos en línea; el servidor responde en menos de 200 ms p99 (Principio VII), medido con un
-  escenario de carga con 150 asistentes y 4 puertas. Con la lista blanca descargada, un código vencido
+  escenario de carga con 150 asistentes y 4 escáneres. Con la lista blanca descargada, un código vencido
   o mal firmado se rechaza en menos de 300 ms, sin usar la red.
 - **SC-004**: El 100 % de los códigos de más de 30 segundos de antigüedad (capturas) se rechaza.
 - **SC-005**: En 1 000 intentos de doble ingreso simultáneo en línea (con QR, manual o mezclados),
@@ -688,7 +691,7 @@ los tres ingresos aparecen en el tablero.
   minuto desde que vuelve la red, y cada doble ingreso aparece en el reporte.
 - **SC-008**: Ningún log, respuesta ni fixture contiene un QR completo, una llave, una firma, un correo,
   un teléfono o una ubicación (verificado con una prueba automática).
-- **SC-009**: Un evento de prueba de 150 invitados entra completo por 2 puertas en menos de 10 minutos.
+- **SC-009**: Un evento de prueba de 150 invitados entra completo por 2 escáneres en menos de 10 minutos.
 - **SC-010**: Cumplida la duración máxima del evento, el 100 % de los teléfonos del personal ya no tiene la
   lista y el 100 % de los teléfonos de invitados ya no tiene la llave, aunque hayan estado sin conexión.
 
