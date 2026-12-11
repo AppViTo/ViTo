@@ -20,7 +20,7 @@
 > `getUsersByIds`. El check-in/QR queda para la Ola 2b. La rama `contract/ola-2a` (T-C11) aplica
 > estos cambios en la tabla: 7 operaciones `CONTRATO (Ola 2a)`, `/social/search` a `RETIRAR` y
 > `/social/is-following` fusionada en el perfil.
-> **✅ OLA 2b APROBADA (D-08) el 2026-12-11 por AlexVilla y Bernardo (PR de la spec 005)**, con el
+> **✅ OLA 2b APROBADA (D-08) el 2026-12-11 por AlexVilla y Bernardo (PR #359)**, con el
 > alcance de `specs/005-ola-2b-checkin-qr`: 18 operaciones de check-in con QR dinámico bajo
 > `/api/v1/checkin/events/{eventId}`, 3 operaciones `INTERNO` (`my-access` ampliado, `email-match`
 > y `notifications/ticket-moved`) y las 9 rutas actuales de check-in y QR a `RETIRAR`. La rama

@@ -156,7 +156,7 @@ dinámico. Cada bloque es un PR a `develop`, sin apilar; primero la enmienda de 
 
 | ID | Tarea | Asignada a | Qué puede avanzar hoy |
 |----|-------|------------|------------------------|
-| T-C12 | Contrato de la Ola 2b (🟡 RFC) | Agente frontend (Alex) | T004, T008–T017 y T084 de la spec. Requiere D-08 (T001, con el PR de la spec) y la enmienda de la constitución (T002). La rama `contract/ola-2b` se abre después del release 0.3.0. |
+| T-C12 | Contrato de la Ola 2b (🟡 RFC) | Agente frontend (Alex) | T004, T008–T017 y T084 de la spec. Requiere D-08 (T001, con #359) y la enmienda de la constitución (T002, #360). La rama `contract/ola-2b` se abre después del release 0.3.0. |
 | T-F14 | App de la Ola 2b | Agente frontend (Alex) | Nada hasta el merge de T-C12; después avanza contra el mock de Prism y el mock WS. |
 | T-B41 | `checkin-service` de la Ola 2b | Sesión de Bernardo | T005 se puede preparar; el resto espera T-C12, y el consumidor (T028) además T-B36. |
 | T-B42 | `auth-service`: comprobación de correo y avisos por correo | Sesión de Bernardo | Espera T-C12 y el proveedor SMTP (T007). |

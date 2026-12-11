@@ -16,7 +16,7 @@ Las opciones listadas son las que salieron del análisis del 2026-10-16. **La co
 | D-05 | Estrategia de código compartido Java (`shared-*`) | T-B03, O-23 | ver §D-05 | ✅ [ADR-017](../decisions/adr-017-shared-java-code.md) (C ahora; A en T-B18 tras la Ola 1) |
 | D-06 | Identidad en el WS de chat (`?userId=`) | T-B06, T-F04 (parte chat) | ver §D-06 | ✅ [ADR-015](../decisions/adr-015-chat-ws-identity.md) (se retira `userId`; identidad de `X-User-Id`) |
 | D-07 | Estrategia de ramas (`develop` vs `main`) | O-24, **T-I08 (deploy)** | ver §D-07 | ✅ [ADR-012](../decisions/adr-012-branching-and-release.md) |
-| D-08 | Aprobación del triage de `endpoint-inventory.md` | Olas 1–6 | aprobar por ola | ✅ **Olas 1, 2a, 2b y 3 aprobadas** (Ola 3 el 2026-10-24; Ola 1 con el merge del PR #245; Ola 2a con el del PR #283; Ola 2b con el del PR de la spec 005); olas 4-6 pendientes |
+| D-08 | Aprobación del triage de `endpoint-inventory.md` | Olas 1–6 | aprobar por ola | ✅ **Olas 1, 2a, 2b y 3 aprobadas** (Ola 3 el 2026-10-24; Ola 1 con el merge del PR #245; Ola 2a con el del PR #283; Ola 2b con el del PR #359); olas 4-6 pendientes |
 | D-09 | Titularidad de cuentas y medio de pago de la infraestructura | T-I06 (aprovisionar) | ver §D-09 | ✅ [ADR-013](../decisions/adr-013-account-ownership.md) |
 | D-10 | Tipo de cuenta de Google Play (personal u organización) | Publicación Android | ver §D-10 | ⏳ **prioritaria** · pospuesta el 2026-10-22 |
 | D-11 | Modelo de monetización (qué se cobra y a quién) | Ola de pagos (nueva), primeros ingresos | ver §D-11 | ⏳ pospuesta el 2026-10-22 |
@@ -154,7 +154,7 @@ comprobación de correo sin revelarlo, mover la entrada a otro teléfono y modo 
 y 3 operaciones `INTERNO`; se retiran las 9 rutas actuales de check-in y QR. Se ratifican las
 decisiones R6 (consumidor de `event-events`, requiere T-B36), R7 (SMTP en `auth-service`) y R14
 (enmienda de la constitución a RSA o ECDSA P-256, PR aparte). Autor AlexVilla; aprobación de
-Bernardo en el PR de la spec. Desbloquea `contract/ola-2b` (T-C12), que se abre después de cortar
+Bernardo en el PR #359. Desbloquea `contract/ola-2b` (T-C12), que se abre después de cortar
 el release 0.3.0.
 
 ## D-09 — Titularidad de cuentas y medio de pago
