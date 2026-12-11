@@ -1,5 +1,19 @@
 <!--
-Sync Impact Report — v1.3.0 → v1.4.0 (MINOR) · 2026-10-30
+Sync Impact Report — v1.4.0 → v1.5.0 (MINOR) · 2026-12-11
+- Modificado: Principio III, tokens. "Los tokens QR DEBEN usar un par de claves distinto
+  (RSA) del de sesión" pasa a "Los códigos QR DEBEN firmarse con un par de claves
+  asimétricas distinto del de sesión (RSA o ECDSA P-256)". Amplía la regla: la Ola 2b firma
+  el QR dinámico en el teléfono con ES256, porque los enclaves seguros de Android
+  (StrongBox) e iOS (Secure Enclave) solo guardan claves P-256 y una firma RSA no cabe en un
+  QR legible cada 15 s. Sigue prohibido el QR simétrico (HMAC).
+- Entrada: decisión R14 de specs/005-ola-2b-checkin-qr/research.md, aprobada por AlexVilla
+  y ratificada por Bernardo en D-08 de la Ola 2b. Esta enmienda bloquea el contrato de la
+  Ola 2b (T008 de la spec).
+- Observaciones: O-07 actualiza su remedio (par de claves QR separado, RSA o ECDSA P-256);
+  sigue abierta hasta que la Ola 2b retire el QR con HMAC.
+- Plantillas: .specify/templates/* sin cambios requeridos.
+
+Sync Impact Report anterior — v1.3.0 → v1.4.0 (MINOR) · 2026-10-30
 - Modificado: Principio X, stack canónico. Spring Boot 3.x LTS → Spring Boot 4.0.x sobre
   Java 21, según ADR-018 (Propuesta, PR #223). La línea 3.x deja de ser la canónica.
 - Entrada: esta enmienda se mergea junto con la aprobación de ADR-018. Sin ese ADR, el
@@ -95,8 +109,8 @@ automáticamente evita que la presión de llegar a producción la erosione.
   DEBE tener ruta `/ws/**` con validación del `?token=` y cierre `4401`.
 - **Tokens:** los access tokens DEBEN firmarse con clave asimétrica (RS256/ES256) emitida
   solo por `auth-service` y publicada vía JWKS; los demás servicios solo verifican. Prohibido
-  compartir un secreto HMAC entre servicios en producción. Los tokens QR DEBEN usar un par de
-  claves distinto (RSA) del de sesión. Revocación (blacklist / rotación de refresh) en
+  compartir un secreto HMAC entre servicios en producción. Los códigos QR DEBEN firmarse con
+  un par de claves asimétricas distinto del de sesión (RSA o ECDSA P-256). Revocación (blacklist / rotación de refresh) en
   Redis es obligatoria antes de producción.
 - **Defensa en profundidad:** cada servicio DEBE validar igualmente la identidad recibida
   (JWT o mTLS/red de malla) y aplicar autorización por recurso (p. ej. solo el organizador
@@ -314,7 +328,7 @@ en CI o staging.
 | O-04 | P2 | I | No existe `package.json` para `npm run mock:api` / `mock:ws` que documenta CONTRIBUTING. | Mocks Prism + WS operativos desde fixtures. |
 | O-05 | P0 | III | El gateway no elimina `X-User-*` entrantes en rutas públicas (spoofing de identidad hacia servicios que confían en el header). | Filtro que borra `X-User-*` en todas las rutas + test. |
 | O-06 | P0 | III | `SecurityConfig` del gateway usa `anyExchange().permitAll()`; la autorización depende solo de un `GlobalFilter`. | Reglas explícitas por ruta; autorización por recurso en servicios. |
-| O-07 | P0 | III | JWT HS256 con un `JWT_SECRET` compartido por todos los servicios: cualquiera puede emitir tokens. QR también simétrico (AGENTS pide RSA). | RS256/ES256 + JWKS; par de claves QR separado. |
+| O-07 | P0 | III | JWT HS256 con un `JWT_SECRET` compartido por todos los servicios: cualquiera puede emitir tokens. QR también simétrico (AGENTS pide RSA). | RS256/ES256 + JWKS; par de claves QR separado (RSA o ECDSA P-256). |
 | O-08 | P0 | III | No hay ruta `/ws/**` en el gateway (CONVENTIONS §7 la exige). | Ruta WS con validación de token y test de handshake. |
 | O-09 | P1 | III | CORS limitado a `localhost`; blacklist de tokens, lockout de cuenta, validación de archivos y escaneo de dependencias aparecen como TODO en `SECURITY_CHECKLIST.md`. | Checklist sin TODO de severidad alta. |
 | O-10 | P1 | I/III | El 401 del gateway devuelve `{"error":"<mensaje>","status":401}` sin `message` ni `timestamp` (viola ADR-003). | Envelope ADR-003 en todas las respuestas del gateway y fallbacks. |
@@ -442,4 +456,4 @@ de guardia.
 - Guía operativa en tiempo de desarrollo: `AGENTS.md`, `CONTRIBUTING.md` y
   `docs/api/CONVENTIONS.md`.
 
-**Version**: 1.4.0 | **Ratified**: 2026-10-16 | **Last Amended**: 2026-10-30
+**Version**: 1.5.0 | **Ratified**: 2026-10-16 | **Last Amended**: 2026-12-11
