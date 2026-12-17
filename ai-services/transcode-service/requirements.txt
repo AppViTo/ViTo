@@ -2,7 +2,7 @@
 
 # Web Framework
 fastapi==0.165.2
-uvicorn[standard]==0.54.0
+uvicorn[standard]==0.57.0
 python-multipart==0.0.34
 
 # Data Validation
@@ -14,13 +14,13 @@ confluent-kafka==2.16.2
 
 # MongoDB
 motor==3.7.1
-pymongo==4.20.2
+pymongo==4.20.3
 
 # Redis
-redis[hiredis]==8.2.0
+redis[hiredis]==8.2.1
 
 # AWS S3 (MinIO compatible)
-boto3==1.44.19
+boto3==1.44.23
 
 # Image/Video Processing
 Pillow==13.0.0
