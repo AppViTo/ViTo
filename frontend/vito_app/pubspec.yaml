@@ -16,8 +16,8 @@ dependencies:
     sdk: flutter
 
   # State Management
-  flutter_bloc: ^9.1.1
-  bloc_concurrency: ^0.3.0
+  flutter_bloc: ^9.1.4
+  bloc_concurrency: ^0.3.2
   equatable: ^3.0.0
   
   # Networking
@@ -30,7 +30,7 @@ dependencies:
   
   # UI
   cupertino_icons: ^1.0.6
-  cached_network_image: ^4.1.1
+  cached_network_image: ^4.1.2
   shimmer: ^4.0.0
   pull_to_refresh: ^2.0.0
   
@@ -40,7 +40,7 @@ dependencies:
   
   # QR Code
   qr_flutter: ^4.1.0
-  mobile_scanner: ^7.5.0
+  mobile_scanner: ^7.5.1
   
   # Video Player
   video_player: ^2.14.1
@@ -48,7 +48,7 @@ dependencies:
   
   # Utils
   intl: ^0.20.3
-  uuid: ^4.2.1
+  uuid: ^4.7.0
   dartz: ^0.10.1
   share_plus: ^13.3.1
   
@@ -61,8 +61,8 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   build_runner: ^2.4.7
   json_serializable: ^6.15.2
-  bloc_test: ^10.0.0
-  mockito: ^5.4.3
+  bloc_test: ^10.0.2
+  mockito: ^5.9.1
 
 flutter:
   uses-material-design: true
