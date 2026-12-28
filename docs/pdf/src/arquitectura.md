@@ -250,7 +250,7 @@ Fuente: docker-compose.prod.yml, docs/decisions/adr-011, adr-014, adr-016, docs/
 
 ## Pipeline
 
-1. Un PR de release `develop` a `main` (viernes) dispara `cd.yml`.
+1. Un PR de release `develop` a `main` (a demanda) dispara `cd.yml`.
 2. El job *Changes* decide qué servicios reconstruir; *Build* los construye y escanea con Trivy (un CVE HIGH/CRITICAL con arreglo y sin excepción corta el release).
 3. *Deploy* espera la aprobación del Environment `production` (otro lead). Hay un Environment `production-hotfix` para hotfix.
 4. Por SSH se copia el bundle y las imágenes y se corre `deploy.sh apply`; si la salud falla, vuelve solo al release anterior.
@@ -384,7 +384,7 @@ Resumen de ADR-012.
 |--------------|-------|
 | `develop` | Integración. Todo PR de feature (`contract/`, `frontend/`, `backend/`, `docs/`) apunta aquí; merge con squash |
 | `main` | Producción. Solo recibe PR de release o de hotfix; cada commit que entra se despliega |
-| Release semanal | Los viernes, tras la review de integración, un lead abre `release: AAAA-MM-DD` de `develop` a `main`; requiere CI verde y la aprobación de 1 CODEOWNER distinto del autor; merge commit, no squash |
+| Release a demanda | Cuando `develop` tiene cambios listos, cualquier día, un lead abre `release: AAAA-MM-DD` de `develop` a `main`; requiere CI verde y la aprobación de 1 CODEOWNER distinto del autor; merge commit, no squash |
 | Tag | `vMAJOR.MINOR.PATCH` sobre `main` al mergear el release (pre-1.0: `v0.MINOR.PATCH`) |
 | Hotfix | `hotfix/<nombre>` desde `main`, PR a `main` y luego PR de `main` a `develop` |
 | Release vacío | Si `develop` no cambió, no se abre PR |
@@ -463,7 +463,7 @@ Fuente: docs/roadmap/tasks.md, docs/handoff/AGENT-BRIEF.md §6, docs/decisions/a
 | 009 | `409` para duplicados, `400` para validación | Aceptada | 2026-09-25 |
 | 010 | El código backend existente es referencia, no fuente de verdad | Aceptada | 2026-09-25 |
 | 011 | Stack de despliegue de la Fase Tracción | Aceptada | 2026-10-17 |
-| 012 | Ramas, release semanal y promoción a producción | Aceptada | 2026-10-17 |
+| 012 | Ramas, release a demanda y promoción a producción | Aceptada | 2026-10-17 |
 | 013 | Titularidad de cuentas, credenciales y medio de pago | Aceptada | 2026-10-17 |
 | 014 | Listado de eventos con `GET /events?scope=` | Aceptada | 2026-10-19 |
 | 015 | Identidad en el WS de chat sin `?userId=` | Aceptada | 2026-10-20 |
