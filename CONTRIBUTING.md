@@ -78,7 +78,7 @@ Convenciones:
 ### Release y hotfix (ADR-012)
 
 ```
-Release semanal (viernes)    PR "release: AAAA-MM-DD"  develop → main
+Release a demanda            PR "release: AAAA-MM-DD"  develop → main (cualquier día; avisar al otro lead)
                              CI verde + Approve de 1 CODEOWNER distinto del autor
                              merge commit (no squash) → tag v0.MINOR.PATCH → despliegue (ADR-011)
 Hotfix                       hotfix/<nombre> desde main → PR a main → PR main → develop

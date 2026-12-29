@@ -1,4 +1,4 @@
-# ADR-012: Ramas, release semanal y promoción a producción
+# ADR-012: Ramas, release a demanda y promoción a producción
 
 - **Estado:** Aceptada
 - **Fecha:** 2026-10-17
@@ -20,7 +20,7 @@ en Environments de repos privados.
 |--------------|-------|
 | `develop` | Integración. **Todo PR de feature** (`contract/`, `frontend/`, `backend/`, `docs/`) apunta aquí. Merge con **squash**. |
 | `main` | Producción. Solo recibe PR de release o de hotfix. Cada commit que entra a `main` se despliega (ADR-011). |
-| Release semanal | Los **viernes**, tras la review de integración, un lead abre el PR `release: AAAA-MM-DD` de `develop` → `main`. Requiere CI verde y la aprobación ("Approve" en GitHub) de 1 CODEOWNER distinto del autor: **esa aprobación es la aprobación manual de producción**. Se mergea con **merge commit**, no con squash, para que `develop` y `main` no diverjan. |
+| Release a demanda | Cuando `develop` tiene cambios listos para producción, un lead abre el PR `release: AAAA-MM-DD` de `develop` → `main`, el día que se necesite (sin cadencia fija; ver *Actualizaciones*, 2026-12-28). Si hay más de un release el mismo día, el título lleva la versión: `release: AAAA-MM-DD (v0.MINOR.PATCH)`. Requiere CI verde y la aprobación ("Approve" en GitHub) de 1 CODEOWNER distinto del autor: **esa aprobación es la aprobación manual de producción**. Se mergea con **merge commit**, no con squash, para que `develop` y `main` no diverjan. |
 | Tag | Al mergear el release se crea el tag `vMAJOR.MINOR.PATCH` sobre `main` (fase pre-1.0: `v0.MINOR.PATCH`). La imagen de cada servicio lleva el SHA (Principio VIII). |
 | Hotfix | Rama `hotfix/<nombre>` desde `main` → PR a `main` (misma aprobación) → al mergear, PR de `main` a `develop` para traer el arreglo de vuelta. |
 | Release vacío | Si `develop` no tiene cambios desde el último release, no se abre PR. |
@@ -33,6 +33,8 @@ en Environments de repos privados.
   `deploy-frontend.yml` y `cd.yml` siguen escuchando `main`.
 - La cadencia de producción es semanal. Un arreglo urgente usa el flujo de hotfix y no
   espera al viernes.
+  > **Actualización 2026-12-28:** la cadencia semanal se reemplaza por releases a demanda
+  > (ver *Actualizaciones*). El hotfix sigue siendo el flujo para arreglos urgentes desde `main`.
 - Como no hay protección de rama, la regla "sin push directo a `main`" se cumple por
   acuerdo del equipo. Al pasar a GitHub Team se activa la protección en `main` y `develop`.
   > **Actualización 2026-10-19:** el repo pasó a ser público y la protección quedó activa
@@ -44,6 +46,7 @@ en Environments de repos privados.
 | Alternativa | Por qué no |
 |-------------|------------|
 | Trunk-based: cada PR de feature directo a `main` y despliegue continuo | Cada merge iría a producción sin una revisión de integración, y con un solo VPS sin staging (ADR-011) el riesgo es mayor. |
+| Release a demanda desde el inicio (descartada el 2026-10-17, adoptada el 2026-12-28) | Al principio se prefirió fijar el viernes para que coincidiera con la review de integración. La práctica mostró que el viernes obligaba a excepciones (ver *Actualizaciones*). |
 | Release con squash de `develop` a `main` | `main` y `develop` divergen en cada release y el siguiente PR arrastra conflictos. |
 
 ## Actualizaciones
@@ -117,3 +120,36 @@ viernes, en lugar de esperar al 2026-11-06.
 
 **Por qué es una excepción.** Un hotfix no espera al viernes, pero este lleva un release
 entero. La cadencia de los viernes sigue vigente para los siguientes releases.
+
+### 2026-12-28 — Releases a demanda: se elimina la cadencia de los viernes
+
+**Qué cambia.** El release `develop` → `main` deja de hacerse solo los viernes. Un lead lo
+abre cuando `develop` tiene cambios listos para producción, cualquier día. Lo acordaron los dos
+leads, Bernardo Mira y Alex Villa, por razones prácticas, y se formaliza con la aprobación de
+ambos en el PR de este cambio.
+
+**Por qué.** La cadencia fija obligó a excepciones repetidas (2026-10-24 y 2026-11-01, arriba)
+y a esperar hasta una semana por cambios ya revisados e integrados en `develop`. Las garantías
+de producción no dependen del día, sino de las aprobaciones, del CI y del pipeline, que no
+cambian.
+
+**Qué no cambia.**
+- Todo PR de feature sigue yendo a `develop` con squash; `main` solo recibe release o hotfix.
+- El PR de release mantiene sus requisitos: CI verde, aprobación de 1 CODEOWNER distinto del
+  autor, merge commit, tag `v0.MINOR.PATCH`, `VERSION` mayor que el último tag y el contenido
+  de la tabla de *Decisión* (PR incluidos, tareas, acciones de configuración y rollback).
+- Producción sigue exigiendo dos aprobaciones (Principio VIII): la del PR y la del Environment
+  `production` por el otro lead.
+- El live-check de `deploy.sh` sigue bloqueando el despliegue con un evento publicado en curso.
+- La review de integración de los viernes (`CONTRIBUTING.md` §7) se mantiene como reunión de
+  seguimiento, pero ya no es requisito previo de un release.
+
+**Condiciones del release a demanda.**
+- El autor avisa al otro lead antes de abrir el PR, para que pueda revisar y aprobar el
+  despliegue a tiempo.
+- `develop` tiene el CI verde en su último commit.
+- No se abre un release nuevo mientras el anterior no haya terminado de desplegarse (o
+  revertido).
+
+Las excepciones registradas arriba por salir "fuera de la cadencia de los viernes" quedan como
+historial; desde esta fecha esa cadencia ya no existe.

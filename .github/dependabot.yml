@@ -1,5 +1,5 @@
 # Actualizaciones de dependencias (feature 001, T050, research R18; Principio III).
-# Los PR van a develop y entran con el release semanal (ADR-012). Las alertas de seguridad
+# Los PR van a develop y entran con el siguiente release (ADR-012). Las alertas de seguridad
 # se activan en Settings (docs/runbooks/aprovisionamiento.md, paso 9).
 #
 # Agrupado: como máximo un PR de menores y parches y uno de mayores por ecosistema. Sin
