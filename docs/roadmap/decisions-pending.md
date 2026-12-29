@@ -145,7 +145,7 @@ seguidos), `searchUsers` del RFC #277 en `auth-service` y `getUsersByIds`. `GET 
 se retira y `is-following` se fusiona en el perfil. Los perfiles privados no salen en la
 búsqueda. El check-in/QR de la Ola 2 queda para la **Ola 2b**. Autor Bernardo; aprobación de
 AlexVilla en el PR #283. Desbloquea `contract/ola-2a` (T-C11).
-**Actualización (2026-12-11):** Se aprueba la **Ola 2b** (check-in con QR dinámico) con el alcance
+**Actualización (2026-12-29):** Se aprueba la **Ola 2b** (check-in con QR dinámico) con el alcance
 de [`specs/005-ola-2b-checkin-qr`](../../specs/005-ola-2b-checkin-qr/spec.md): entrada solo con RSVP
 aceptado, QR firmado en el teléfono con ECDSA P-256 que cambia cada 15 s, validación en línea con
 admisión atómica, personal de puerta, ajustes de puertas del organizador, ingreso manual con
