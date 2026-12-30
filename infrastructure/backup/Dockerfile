@@ -4,7 +4,7 @@
 #
 # mongodump/mongorestore vienen de la imagen oficial (misma versión que el servidor);
 # rclone es un binario estático y habla S3 con cualquier proveedor.
-FROM rclone/rclone:1.76.0 AS rclone
+FROM rclone/rclone:1.76.1 AS rclone
 
 FROM mongo:7.0
 
